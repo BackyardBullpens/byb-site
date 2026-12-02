@@ -150,9 +150,9 @@ async function rosterNames(){
 }
 async function drawTeam(){
   const box=$('#vTeam'); box.innerHTML='<p class="hint">Loading…</p>';
-  let ath; try{ ath=await rosterNames(); }catch(e){ box.innerHTML='<p class="msg bad">Could not load coach tools. Try reloading.</p>'; return; }
+  let ath; try{ ath=await rosterNames(); }catch(e){ box.innerHTML='<p class="msg bad">Could not load coach tools: '+esc((e&&e.message)||e)+'</p><p class="hint">If this mentions "docs" or "schema cache", the database update has not been run yet. Run supabase/schema.sql in the Supabase SQL Editor (see UPGRADE.md step 1), wait a minute, then reload.</p>'; return; }
   const [ir,mr]=await Promise.all([sb.from('invites').select('email,role,slug').order('email'),sb.from('members').select('user_id,role,slug')]);
-  if(ir.error||mr.error){ box.innerHTML='<p class="msg bad">Could not load coach tools. Try reloading.</p>'; return; }
+  if(ir.error||mr.error){ box.innerHTML='<p class="msg bad">Could not load coach tools: '+esc((ir.error||mr.error).message)+'</p>'; return; }
   const inv=ir.data||[], mem=mr.data||[];
   const aOpts=ath.map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join('');
   const rows=ath.map(a=>{ const iv=inv.filter(i=>i.slug===a.slug), joined=mem.some(m=>m.slug===a.slug&&m.role==='athlete');
