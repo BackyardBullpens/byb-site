@@ -42,12 +42,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .sub{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:0}.li>div{min-width:0;overflow-wrap:anywhere}
 .pos{color:var(--ok);font-weight:700}.neg{color:var(--bad);font-weight:700}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line);min-height:48px;padding:0 20px;font-weight:700;text-decoration:none;color:var(--ink)}a.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 .badge{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mut)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div><h1>Backyard Bullpens</h1><small>Athlete progress</small></div><div class="row"><span id="who" class="hint"></span><button id="out" class="sm" hidden>Sign out</button></div></header>
+  <header class="top"><div><h1>Backyard Bullpens</h1><small>Performance tracking</small></div><div class="row"><span id="who" class="hint"></span><button id="out" class="sm" hidden>Sign out</button></div></header>
 
   <main id="cfgErr" class="card" hidden><h2 id="cfgT">Almost ready</h2><p id="cfgP">Open <b>config.js</b> and paste your Supabase project URL and publishable key. Steps are in SETUP.md.</p></main>
   <p id="boot" class="hint">Loading…</p>
@@ -77,10 +78,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   </section>
 
   <section id="app" hidden>
-    <div class="tabs" role="tablist"><button id="tAth" role="tab" aria-selected="true">Athletes</button><button id="tMine" role="tab" aria-selected="false">My numbers</button><button id="tTeam" role="tab" aria-selected="false" hidden>Coach</button></div>
-    <div id="vList"><input id="q" type="search" placeholder="Search athletes" aria-label="Search athletes" style="margin-bottom:12px"><div id="list"></div></div>
-    <div id="vProf" hidden></div>
-    <div id="vMine" hidden></div>
+    <div class="card"><h2 id="hello">Welcome</h2>
+      <p class="hint" style="margin-bottom:14px" id="helloP"></p>
+      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a></div></div>
     <div id="vTeam" hidden></div>
   </section>
 </div>
@@ -90,7 +90,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <script>
 (()=>{
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CFG=window.BYB_CONFIG||{}; 
+const CFG=window.BYB_CONFIG||{};
 function problem(t,p){ $('#boot').hidden=true; $('#cfgT').textContent=t; $('#cfgP').textContent=p; $('#cfgErr').hidden=false; }
 window.addEventListener('error',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String(e.message||e)); });
 window.addEventListener('unhandledrejection',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String((e.reason&&e.reason.message)||e.reason)); });
@@ -104,17 +104,6 @@ let sb; try{ sb=window.supabase.createClient(URL_,KEY_,{auth:{persistSession:tru
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});};
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
-
-/* what each kind of number looks like (same shapes as the existing BYB data) */
-const KINDS={
- velo:{label:'Velocity',unit:'mph',fields:[['max','Max velocity (mph)',40,120,true],['avg','Average velocity (mph)',40,120,false]],pick:[['kind','Type',['','Bullpen','Live','Long toss','Pulldown']]],head:d=>d.max?d.max+' mph':'',cols:d=>[d.max,d.avg,d.kind]},
- speed:{label:'Speed',fields:[['d10','10-yard dash (sec)',1.2,3.5,false],['d40','40-yard dash (sec)',3.8,8,false],['a5105','5-10-5 (sec)',3.5,8,false]],head:d=>[d.d10&&'10y '+d.d10,d.d40&&'40y '+d.d40,d.a5105&&'5-10-5 '+d.a5105].filter(Boolean).join(' · '),cols:d=>[d.d10,d.d40,d.a5105]},
- power:{label:'Power',fields:[['mbo','Overhead med ball toss (ft)',5,80,false],['mbc','Chest pass (ft)',5,70,false],['imtp','Belt squat pull (x bodyweight)',1,8,false]],head:d=>[d.mbo&&'OH '+d.mbo,d.mbc&&'Chest '+d.mbc,d.imtp&&'Belt '+d.imtp+'x'].filter(Boolean).join(' · '),cols:d=>[d.mbo,d.mbc,d.imtp]},
- cmj:{label:'Jump',fields:[['height','CMJ height (in)',5,50,true],['power','Peak power (W)',500,10000,false],['relPower','Relative power (W/kg)',10,100,false],['force','Peak force (N)',500,6000,false],['mrsi','mRSI',0.05,2,false]],head:d=>d.height?d.height+' in':'',cols:d=>[d.height,d.power,d.relPower,d.force,d.mrsi]},
- arm:{label:'Arm care',fields:[['ir','Internal rotation (lb)',1,500,true],['er','External rotation (lb)',1,500,true],['scaption','Scaption (lb)',1,500,true],['grip','Grip (lb)',1,500,true],['bodyweight','Body weight (lb)',60,400,true]],head:d=>d.score?'Score '+d.score:'',cols:d=>[d.ir,d.er,d.scaption,d.grip,d.score]}
-};
-const COLS={velo:['Max','Avg','Type'],speed:['10y','40y','5-10-5'],power:['OH toss','Chest','Belt squat'],cmj:['Height','Power','W/kg','Force','mRSI'],arm:['IR','ER','Scaption','Grip','Score']};
-const ST={user:null,me:null,athletes:[],cur:null,kind:'velo'};
 
 /* ---------- sign in ---------- */
 let mode='in';
@@ -137,7 +126,7 @@ $('#authF').onsubmit=async ev=>{ ev.preventDefault(); const email=$('#em').value
 $('#pwF').onsubmit=async ev=>{ ev.preventDefault(); const {error}=await sb.auth.updateUser({password:$('#np').value}); if(error){ setMsg('#pwM',error.message,'bad'); return; } setMsg('#pwM','Password saved.','ok'); setTimeout(()=>{ $('#setpw').hidden=true; boot(); },700); };
 $('#out').onclick=async()=>{ await sb.auth.signOut(); };
 
-/* ---------- boot ---------- */
+const ST={user:null,me:null,athletes:[]};
 async function boot(){
   $('#boot').hidden=true;
   const {data:{session}}=await sb.auth.getSession(); ST.user=session&&session.user||null;
@@ -145,118 +134,67 @@ async function boot(){
   if(!ST.user){ $('#auth').hidden=false; authMode('in'); return; }
   const {data:m,error}=await sb.from('members').select('role,slug').eq('user_id',ST.user.id).maybeSingle();
   if(error||!m){ $('#pendEm').textContent=ST.user.email; $('#pending').hidden=false; return; }
-  ST.me=m; $('#app').hidden=false; $('#tMine').hidden=m.role!=='athlete'; $('#tTeam').hidden=m.role!=='coach';
-  const r=await sb.from('athletes').select('slug,name').order('name'); ST.athletes=r.data||[];
-  drawList(); route();
+  ST.me=m; $('#app').hidden=false;
+  const coach=m.role==='coach';
+  $('#helloP').textContent=coach?'You are signed in as a coach. Everything from the report generator is in the app: reports, history, leaderboards, protocols, eye training and power.':'You are signed in. Open the app to see every athlete, the leaderboards and your own card. Use the My numbers tab inside to add your own velocity and speed. Only you and your coaches can change your numbers.';
+  $('#vTeam').hidden=!coach; if(coach) drawTeam();
 }
 sb.auth.onAuthStateChange((ev,session)=>{ if(ev==='PASSWORD_RECOVERY'){ for(const s of ['#auth','#pending','#app']) $(s).hidden=true; $('#setpw').hidden=false; } else if(ev==='SIGNED_OUT') boot(); else if(ev==='SIGNED_IN'){ const id=session&&session.user&&session.user.id; if(!ST.user||ST.user.id!==id) boot(); } });
 
-/* ---------- views ---------- */
-function tab(t){ $('#tAth').setAttribute('aria-selected',String(t==='ath'||t==='prof')); $('#tMine').setAttribute('aria-selected',String(t==='mine')); $('#tTeam').setAttribute('aria-selected',String(t==='team')); $('#vList').hidden=t!=='ath'; $('#vProf').hidden=t!=='prof'; $('#vMine').hidden=t!=='mine'; $('#vTeam').hidden=t!=='team'; }
-$('#tAth').onclick=()=>{ location.hash=''; };
-$('#tMine').onclick=()=>{ location.hash='me'; };
-$('#tTeam').onclick=()=>{ location.hash='team'; };
-window.addEventListener('hashchange',()=>{ if(ST.me) route(); });
-function route(){ const h=location.hash.replace(/^#/,''); if(h==='team'&&ST.me.role==='coach'){ tab('team'); drawTeam(); return; } if(h==='me'&&ST.me.role==='athlete'){ tab('mine'); openProfile(ST.me.slug,true); return; } const m=/^a=([a-z0-9-]+)$/.exec(h); if(m){ tab('prof'); openProfile(m[1],false); return; } tab('ath'); }
-function drawList(){ const q=$('#q').value.trim().toLowerCase(); const L=ST.athletes.filter(a=>!q||a.name.toLowerCase().includes(q)||a.slug.includes(q));
-  $('#list').innerHTML=L.map(a=>`<button class="ath" data-s="${esc(a.slug)}"><span>${esc(a.name)} ${a.slug===ST.me.slug?'<span class="badge">You</span>':''}</span><small>View ›</small></button>`).join('')||'<p class="hint">No athletes match.</p>'; }
-$('#q').oninput=drawList; $('#list').onclick=e=>{ const b=e.target.closest('[data-s]'); if(b) location.hash='a='+b.dataset.s; };
-
-async function openProfile(slug,mine){
-  const box=mine?$('#vMine'):$('#vProf'); const a=ST.athletes.find(x=>x.slug===slug); ST.cur=slug;
-  if(!a){ box.innerHTML='<p class="hint">Athlete not found.</p>'; return; }
-  box.innerHTML='<p class="hint">Loading…</p>';
-  const [er,br]=await Promise.all([sb.from('entries').select('kind,date,data').eq('slug',slug).neq('kind','snap').order('date',{ascending:false}),sb.from('boosts').select('id,data,created_at').eq('slug',slug).order('created_at',{ascending:false})]);
-  if(er.error){ box.innerHTML='<p class="msg bad">Could not load numbers. Try reloading.</p>'; return; }
-  ST.rows=er.data||[]; ST.boosts=br.data||[]; drawProfile(box,a,mine);
-}
-function latest(kind){ return ST.rows.find(r=>r.kind===kind); }
-function drawProfile(box,a,mine){
-  const coach=ST.me.role==='coach', can=coach||(mine&&ST.me.slug===a.slug);
-  const tiles=Object.entries(KINDS).map(([k,K])=>{ const r=latest(k); return `<div class="tile"><span>${esc(K.label)}</span><b>${r?esc(K.head(r.data)||'–'):'–'}</b><span>${r?esc(fmtD(r.date)):'no numbers yet'}</span></div>`; }).join('');
-  const K=KINDS[ST.kind], rows=ST.rows.filter(r=>r.kind===ST.kind);
-  const chips=Object.entries(KINDS).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===ST.kind}">${esc(v.label)}</button>`).join('');
-  box.innerHTML=`${mine?'':'<p><button class="lnk" data-back>‹ All athletes</button></p>'}<h2>${esc(a.name)}</h2><p class="hint" style="margin-bottom:12px">${coach?'Coach view. You can add, replace and delete any of these numbers.':can?'These are your numbers. You can add and edit them.':'You are viewing this profile. Only '+esc(a.name.split(' ')[0])+' and the coaches can change these numbers.'}</p>
-  <div class="tiles">${tiles}</div>
-  <div class="card"><div class="chips">${chips}</div>
-    <div class="scroll"><table><thead><tr><th>Date</th>${COLS[ST.kind].map(c=>`<th>${esc(c)}</th>`).join('')}${can?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtD(r.date))}</td>${K.cols(r.data).map(v=>`<td>${v==null||v===''?'–':esc(v)}</td>`).join('')}${can?`<td><button class="sm" data-del="${esc(r.date)}">Delete</button></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="hint">No ${esc(K.label.toLowerCase())} numbers yet.</td></tr>`}</tbody></table></div></div>
-  ${can?formHTML():''}
-  ${boostsHTML(a,coach)}`;
-  const back=box.querySelector('[data-back]'); if(back) back.onclick=()=>{ location.hash=''; };
-  box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ ST.kind=b.dataset.k; drawProfile(box,a,mine); });
-  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delEntry(b,box,a,mine));
-  const f=box.querySelector('#nf'); if(f) f.onsubmit=ev=>saveEntry(ev,box,a,mine);
-  const bf=box.querySelector('#bf'); if(bf) bf.onsubmit=ev=>saveBoost(ev,box,a,mine);
-  box.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>armDo(b,async()=>{ const {error}=await sb.from('boosts').delete().eq('id',Number(b.dataset.bdel)); if(!error) await openProfile(a.slug,mine); }));
-}
-function formHTML(){ const K=KINDS[ST.kind];
-  return `<form class="card" id="nf"><h3>Add ${esc(K.label.toLowerCase())} numbers</h3><label>Date<input id="nd" type="date" value="${today()}" max="${today()}" required></label>
-  <div class="grid">${K.fields.map(f=>`<label>${esc(f[1])}<input data-f="${f[0]}" type="number" step="any" inputmode="decimal"${f[4]?' required':''}></label>`).join('')}${(K.pick||[]).map(p=>`<label>${esc(p[1])}<select data-f="${p[0]}">${p[2].map(o=>`<option value="${esc(o)}">${esc(o||'Not specified')}</option>`).join('')}</select></label>`).join('')}</div>
-  <div class="row"><button class="pri" type="submit">Save</button></div><p class="msg" id="nm" role="status"></p><p class="hint">Saving on a date that already has numbers replaces them.</p></form>`; }
-async function saveEntry(ev,box,a,mine){
-  ev.preventDefault(); const K=KINDS[ST.kind], date=$('#nd').value, d={}, m=$('#nm');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today()){ setMsg('#nm','Pick today or an earlier date.','bad'); return; }
-  for(const f of K.fields){ const raw=box.querySelector('[data-f="'+f[0]+'"]').value.trim(); if(raw===''){ if(f[4]){ setMsg('#nm',f[1]+' is required.','bad'); return; } continue; } const n=num(raw); if(!(n>=f[2]&&n<=f[3])){ setMsg('#nm',f[1]+' should be between '+f[2]+' and '+f[3]+'.','bad'); return; } d[f[0]]=n; }
-  if(!Object.keys(d).length){ setMsg('#nm','Enter at least one number.','bad'); return; }
-  (K.pick||[]).forEach(p=>{ const v=box.querySelector('[data-f="'+p[0]+'"]').value; if(v) d[p[0]]=v; });
-  if(ST.kind==='velo'&&d.avg!=null&&d.avg>d.max){ setMsg('#nm','Average cannot be higher than your max.','bad'); return; }
-  if(ST.kind==='arm') d.score=Math.floor((d.ir+d.er+d.scaption+d.grip)/d.bodyweight*100+1e-9);
-  setMsg('#nm','Saving…');
-  const {error}=await sb.from('entries').upsert({slug:a.slug,kind:ST.kind,date,data:d},{onConflict:'slug,kind,date'});
-  if(error){ setMsg('#nm','Could not save that. '+(error.message||''),'bad'); return; }
-  await openProfile(a.slug,mine); setMsg('#nm','Saved.','ok');
-}
-async function delEntry(btn,box,a,mine){
-  if(btn.dataset.arm){ btn.disabled=true; const {error}=await sb.from('entries').delete().eq('slug',a.slug).eq('kind',ST.kind).eq('date',btn.dataset.del); if(error){ btn.disabled=false; btn.textContent='Delete'; delete btn.dataset.arm; return; } await openProfile(a.slug,mine); return; }
-  btn.dataset.arm='1'; btn.textContent='Sure?'; setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.arm; btn.textContent='Delete'; } },4000);
-}
-/* ---------- power boosts and penalties ---------- */
-const H48=48*3600*1000;
-function activeBoost(b){ const d=b.data||{}; return !(d.neg&&Date.now()-new Date(d.ts||b.created_at).getTime()>H48); }
-function boostsHTML(a,coach){
-  const list=(ST.boosts||[]).filter(activeBoost);
-  const net=Math.max(-12,Math.min(12,list.reduce((t,b)=>t+(Number(b.data.pts)||0),0)));
-  const items=list.map(b=>{ const d=b.data||{}, p=Number(d.pts)||0, left=d.neg?Math.max(0,Math.ceil((H48-(Date.now()-new Date(d.ts||b.created_at).getTime()))/3600000)):0;
-    return `<div class="li"><div>${esc(d.label||'Power boost')} <span class="${p<0?'neg':'pos'}">${p>0?'+':''}${esc(p)}</span><br><span class="hint">${esc(fmtD((d.ts||b.created_at||'').slice(0,10)))}${d.neg?' · expires in about '+left+' h':''}</span></div>${coach?`<button class="sm" data-bdel="${esc(b.id)}">Remove</button>`:''}</div>`; }).join('');
-  const form=coach?`<form id="bf" style="margin-top:12px"><div class="grid"><label>Type<select id="bt"><option value="boost">Power boost (adds points)</option><option value="pen">Penalty (lasts 48 hours)</option></select></label><label>Points<input id="bp" type="number" min="1" max="12" step="1" inputmode="numeric" required></label></div><label>Reason<input id="bl" type="text" maxlength="80" placeholder="Win, 2 runs allowed, error…" required></label><div class="row"><button class="pri" type="submit">Add</button></div><p class="msg" id="bm" role="status"></p></form>`:'';
-  return `<div class="card"><h3>Power boosts</h3><p class="hint" style="margin-bottom:6px">${list.length?'Counts toward the power rating, up to 12 points either way. Net right now: '+(net>0?'+':'')+net+'.':'None right now.'}</p>${items}${form}</div>`; }
-async function saveBoost(ev,box,a,mine){
-  ev.preventDefault(); const neg=$('#bt').value==='pen', pts=Math.round(num($('#bp').value)||0), label=$('#bl').value.trim();
-  if(!(pts>=1&&pts<=12)||!label){ setMsg('#bm','Enter the points (1 to 12) and a reason.','bad'); return; }
-  const {error}=await sb.from('boosts').insert({slug:a.slug,data:{label,pts:neg?-pts:pts,neg,ts:new Date().toISOString()}});
-  if(error){ setMsg('#bm','Could not save that. '+(error.message||''),'bad'); return; } await openProfile(a.slug,mine);
-}
 function armDo(btn,fn){ if(btn.dataset.arm){ btn.disabled=true; fn().finally(()=>{ if(btn.isConnected){ btn.disabled=false; btn.textContent='Remove'; delete btn.dataset.arm; } }); return; } btn.dataset.arm='1'; btn.textContent='Sure?'; setTimeout(()=>{ if(btn.isConnected&&btn.dataset.arm){ delete btn.dataset.arm; btn.textContent='Remove'; } },4000); }
 
 /* ---------- coach tools ---------- */
-const slugify=n=>String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+async function rosterNames(){
+  const out=[]; for(let from=0;;from+=1000){ const r=await sb.from('docs').select('id,data').eq('parent','athletes').order('id').range(from,from+999); if(r.error) throw r.error; out.push(...r.data.map(x=>({slug:x.id,name:(x.data&&x.data.name)||x.id}))); if(r.data.length<1000) break; }
+  return out.sort((a,b)=>a.name.localeCompare(b.name));
+}
 async function drawTeam(){
   const box=$('#vTeam'); box.innerHTML='<p class="hint">Loading…</p>';
+  let ath; try{ ath=await rosterNames(); }catch(e){ box.innerHTML='<p class="msg bad">Could not load coach tools. Try reloading.</p>'; return; }
   const [ir,mr]=await Promise.all([sb.from('invites').select('email,role,slug').order('email'),sb.from('members').select('user_id,role,slug')]);
   if(ir.error||mr.error){ box.innerHTML='<p class="msg bad">Could not load coach tools. Try reloading.</p>'; return; }
   const inv=ir.data||[], mem=mr.data||[];
-  const aOpts=ST.athletes.map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join('');
-  const rows=ST.athletes.map(a=>{ const iv=inv.filter(i=>i.slug===a.slug), joined=mem.some(m=>m.slug===a.slug&&m.role==='athlete');
-    return `<div class="li"><div><b>${esc(a.name)}</b><br><span class="hint">${joined?'<span class="pos">Logged in once</span>':iv.length?'Invited, not signed up yet':'No invite yet'}${iv.length?' · '+iv.map(i=>esc(i.email)).join(', '):''}</span></div><button class="sm" data-rm="${esc(a.slug)}">Remove</button></div>`; }).join('')||'<p class="hint">No athletes yet. Add the first one above.</p>';
+  const aOpts=ath.map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join('');
+  const rows=ath.map(a=>{ const iv=inv.filter(i=>i.slug===a.slug), joined=mem.some(m=>m.slug===a.slug&&m.role==='athlete');
+    return `<div class="li"><div><b>${esc(a.name)}</b><br><span class="hint">${joined?'<span class="pos">Has an account</span>':iv.length?'Invited, not signed up yet':'No invite yet'}${iv.length?' · '+iv.map(i=>esc(i.email)).join(', '):''}</span></div></div>`; }).join('')||'<p class="hint">No athletes yet. Run the data import below, or add athletes inside the app.</p>';
   const coaches=inv.filter(i=>i.role==='coach').map(i=>`<div class="li"><div>${esc(i.email)} <span class="badge">Coach</span></div><button class="sm" data-rmi="${esc(i.email)}">Remove</button></div>`).join('');
+  const athInv=inv.filter(i=>i.role==='athlete').map(i=>`<div class="li"><div>${esc(i.email)} <span class="hint">· ${esc((ath.find(a=>a.slug===i.slug)||{}).name||i.slug||'')}</span></div><button class="sm" data-rmi="${esc(i.email)}">Remove</button></div>`).join('');
   box.innerHTML=`<h2>Coach tools</h2>
-  <form class="card" id="fa"><h3>Add an athlete</h3><label>Full name<input id="an" type="text" maxlength="60" required placeholder="Justin Garcia"></label><div class="row"><button class="pri" type="submit">Add athlete</button></div><p class="msg" id="am" role="status"></p></form>
-  <form class="card" id="fi"><h3>Invite a login</h3><p class="hint" style="margin-bottom:10px">Add the invite first. Then the person creates their account on this site with that exact email.</p>
+  <form class="card" id="fi"><h3>Invite a login</h3><p class="hint" style="margin-bottom:10px">Add the invite first. Then the person creates their account on this site with that exact email. Athletes can change only the numbers on their own card.</p>
    <div class="grid"><label>Who is it for<select id="iw"><option value="">Choose…</option>${aOpts}<option value="__coach">A new coach</option></select></label><label>Email<input id="ie" type="email" required></label></div>
    <div class="row"><button class="pri" type="submit">Save invite</button></div><p class="msg" id="im" role="status"></p></form>
-  <h3 class="sub">Athletes and invites</h3><div class="card">${rows}</div>
+  ${athInv?'<h3 class="sub">Athlete invites</h3><div class="card">'+athInv+'</div>':''}
   ${coaches?'<h3 class="sub">Coach invites</h3><div class="card">'+coaches+'</div>':''}
-  <p class="hint">Removing an athlete deletes all of their numbers, boosts and private notes. It cannot be undone.</p>`;
-  $('#fa').onsubmit=async ev=>{ ev.preventDefault(); const name=$('#an').value.trim(); if(name.length<2) return; let slug=slugify(name)||'athlete', base=slug, n=2; while(ST.athletes.some(a=>a.slug===slug)) slug=base+'-'+n++;
-    const {error}=await sb.from('athletes').insert({slug,name}); if(error){ setMsg('#am',error.message,'bad'); return; }
-    ST.athletes.push({slug,name}); ST.athletes.sort((x,y)=>x.name.localeCompare(y.name)); drawList(); await drawTeam(); setMsg('#am','Added '+name+'.','ok'); };
+  <h3 class="sub">Athletes and accounts</h3><div class="card">${rows}</div>
+  <div class="card"><h3>Move your data in</h3><p class="hint" style="margin-bottom:10px">Choose the private data file (byb-data.json) that came with the site. It is added to the database; anything already there with the same name is replaced by the file's copy. You can run it again safely.</p>
+   <input id="impf" type="file" accept="application/json,.json"><div class="row" style="margin-top:10px"><button class="pri" id="impgo" type="button">Import data</button></div><p class="msg" id="impm" role="status"></p></div>
+  <div class="card"><h3>Backup</h3><p class="hint" style="margin-bottom:10px">Download a copy of everything in the database. Keep it somewhere private, not in GitHub.</p>
+   <div class="row"><button id="bkgo" type="button">Download backup</button></div><p class="msg" id="bkm" role="status"></p></div>`;
   $('#fi').onsubmit=async ev=>{ ev.preventDefault(); const w=$('#iw').value, email=$('#ie').value.trim().toLowerCase(); if(!w){ setMsg('#im','Choose who the invite is for.','bad'); return; }
     const row=w==='__coach'?{email,role:'coach',slug:null}:{email,role:'athlete',slug:w}; const {error}=await sb.from('invites').upsert(row,{onConflict:'email'});
     if(error){ setMsg('#im',error.message,'bad'); return; } await drawTeam(); setMsg('#im','Invite saved for '+email+'.','ok'); };
   box.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=()=>armDo(b,async()=>{ const {error}=await sb.from('invites').delete().eq('email',b.dataset.rmi); if(!error) await drawTeam(); }));
-  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>armDo(b,async()=>{ const slug=b.dataset.rm;
-    await sb.from('invites').delete().eq('slug',slug); await sb.from('members').delete().eq('slug',slug); const {error}=await sb.from('athletes').delete().eq('slug',slug);
-    if(!error){ ST.athletes=ST.athletes.filter(a=>a.slug!==slug); drawList(); await drawTeam(); } }));
+  $('#impgo').onclick=doImport; $('#bkgo').onclick=doBackup;
+}
+const pathOk=p=>/^[A-Za-z0-9_.~:@+-]+(\/[A-Za-z0-9_.~:@+-]+)*$/.test(p)&&p.length<400;
+async function doImport(){
+  const f=$('#impf').files[0]; if(!f){ setMsg('#impm','Choose the data file first.','bad'); return; }
+  let j; try{ j=JSON.parse(await f.text()); }catch(e){ setMsg('#impm','That file is not valid. Use the byb-data.json that came with the site.','bad'); return; }
+  const docs=Array.isArray(j)?j:j&&j.docs; if(!Array.isArray(docs)||!docs.length){ setMsg('#impm','No data found in that file.','bad'); return; }
+  const rows=docs.filter(d=>d&&pathOk(d.path)).map(d=>({path:d.path,data:d.data==null?{}:d.data}));
+  const skipped=docs.length-rows.length; const btn=$('#impgo'); btn.disabled=true; let done=0;
+  try{
+    for(let i=0;i<rows.length;i+=100){ const chunk=rows.slice(i,i+100); const {error}=await sb.from('docs').upsert(chunk,{onConflict:'path'}); if(error) throw error; done+=chunk.length; setMsg('#impm','Importing… '+done+' of '+rows.length); }
+    await drawTeam(); setMsg('#impm','Done. '+done+' items imported'+(skipped?' ('+skipped+' skipped because their names were not valid)':'')+'. Open the app to see them.','ok'); return;
+  }catch(e){ setMsg('#impm','Stopped after '+done+' of '+rows.length+': '+(e.message||e)+'. Run it again to continue.','bad'); }
+  if(btn.isConnected) btn.disabled=false;
+}
+async function doBackup(){
+  setMsg('#bkm','Collecting…'); const all=[];
+  try{ for(let from=0;;from+=1000){ const r=await sb.from('docs').select('path,data').order('path').range(from,from+999); if(r.error) throw r.error; all.push(...r.data); if(r.data.length<1000) break; }
+    const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),docs:all})],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='byb-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setMsg('#bkm','Saved '+all.length+' items.','ok');
+  }catch(e){ setMsg('#bkm',String(e.message||e),'bad'); }
 }
 boot();
 })();
