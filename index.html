@@ -134,6 +134,7 @@ async function boot(){
   if(!ST.user){ $('#auth').hidden=false; authMode('in'); return; }
   const {data:m,error}=await sb.from('members').select('role,slug').eq('user_id',ST.user.id).maybeSingle();
   if(error||!m){ $('#pendEm').textContent=ST.user.email; $('#pending').hidden=false; return; }
+  if(m.role==='athlete'&&!/stay/.test(location.hash)){ location.replace('app.html'); return; }
   ST.me=m; $('#app').hidden=false;
   const coach=m.role==='coach';
   $('#helloP').textContent=coach?'You are signed in as a coach. Everything from the report generator is in the app: reports, history, leaderboards, protocols, eye training and power.':'You are signed in. Open the app to see every athlete, the leaderboards and your own card. Use the My numbers tab inside to add your own velocity and speed. Only you and your coaches can change your numbers.';
