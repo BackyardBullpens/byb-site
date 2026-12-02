@@ -64,6 +64,7 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
 .tile{cursor:pointer;text-align:left}.tile[aria-pressed=true]{border-color:var(--ink)}.tile.red b{color:var(--bad)}.tile.amb b{color:#d9a21b}
 #vDash .tiles{grid-template-columns:repeat(4,1fr);gap:8px}#vDash .tile{padding:10px 8px}#vDash .tile b{font-size:24px}#vDash .tile span{font-size:11px;letter-spacing:.03em}.dtop .tabs button{padding:0 10px}
 #vDash .chips button{min-height:36px;font-size:13px}
+.danger{color:var(--bad);border-color:var(--bad)}
 .bulk{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px}
 </style>
 </head>
@@ -180,12 +181,14 @@ async function touchMe(patch){
     const cur=(r.data&&r.data.data)||{}; await sb.from('docs').upsert({path,data:Object.assign(cur,{email:ST.user.email,lastSeen:new Date().toISOString()},patch||{})},{onConflict:'path'}); }catch(e){}
 }
 async function loadDash(){
-  const [mem,cd,asg,ath,dt]=await Promise.all([
+  const [mem,cd,asg,ath,dt,ivc]=await Promise.all([
     sb.from('members').select('user_id,role').eq('role','coach'),
     pageAll(()=>sb.from('docs').select('id,data').eq('parent','coaches').order('id')),
     pageAll(()=>sb.from('docs').select('id,data').eq('parent','assign').order('id')),
     pageAll(()=>sb.from('docs').select('id,data').eq('parent','athletes').order('id')),
-    pageAll(()=>sb.from('docs').select('parent,id').like('path','athletes/%/%/%').order('path'))]);
+    pageAll(()=>sb.from('docs').select('parent,id').like('path','athletes/%/%/%').order('path')),
+    sb.from('invites').select('email').eq('role','coach')]);
+  DS.invC=(ivc.data||[]).map(r=>r.email);
   if(mem.error) throw mem.error;
   DS.cdoc={}; cd.forEach(r=>DS.cdoc[r.id]=r.data||{});
   DS.coaches=(mem.data||[]).map(m=>{ const d=DS.cdoc[m.user_id]||{}; return {id:m.user_id,email:d.email||'',name:d.name||(d.email?d.email.split('@')[0]:'Coach '+m.user_id.slice(0,4)),lastSeen:d.lastSeen||'',lastEdit:d.lastEdit||'',known:!!d.email}; });
@@ -232,10 +235,11 @@ function stuRow(a,showSel){
   return `<div class="srow" data-slug="${esc(a.slug)}"><div class="si">${showSel?`<label style="display:inline-flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-sel="${esc(a.slug)}"${DS.sel.has(a.slug)?' checked':''} style="width:auto;min-height:0"> ${nm}</label>`:nm}<div class="hint">${esc(meta)}</div></div>
    <span class="pill ${st.k}">${esc(st.txt)}</span>
    <div class="sa"><button type="button" class="sm" data-prog="${esc(a.slug)}">Redone</button><button type="button" class="sm lnk" data-edit="${esc(a.slug)}">${open?'Close':'Edit'}</button></div>
-   ${open?`<div class="sedit"><label>Coach<select data-asg="${esc(a.slug)}">${opts}</select></label><label>Program cycle<select data-cyc="${esc(a.slug)}">${cy}</select></label></div>`:''}</div>`;
+   ${open?`<div class="sedit"><label>Coach<select data-asg="${esc(a.slug)}">${opts}</select></label><label>Program cycle<select data-cyc="${esc(a.slug)}">${cy}</select></label><div style="flex-basis:100%"><button type="button" class="sm danger" data-delath="${esc(a.slug)}">Remove from program</button><span class="hint" style="margin-left:8px">Deletes this player and all their numbers.</span></div></div>`:''}</div>`;
 }
 function drawDash(){
   const box=$('#vDash'), me=ST.user.id, allC=allCoaches(), mine=a=>coachKey(a.slug);
+  if(DS.cf!==null&&DS.cf!=='all'&&DS.cf!=='un'&&!allC.some(c=>c.id===DS.cf)) DS.cf='all';
   if(DS.cf===null){ DS.cf=DS.ath.some(a=>mine(a)===me)?me:'all'; }
   const byRank=(x,y)=>pstat(x.slug).rank-pstat(y.slug).rank||String((DS.asg[x.slug]||{}).redoDate||'9').localeCompare(String((DS.asg[y.slug]||{}).redoDate||'9'))||x.name.localeCompare(y.name);
   const isAssigned=a=>allC.some(c=>c.id===mine(a)), un=DS.ath.filter(a=>!isAssigned(a));
@@ -260,9 +264,12 @@ function drawDash(){
      ${showSel&&un.length?`<div class="bulk"><button type="button" class="sm" data-selall>Select all</button><select id="bulkc">${allC.map(c=>`<option value="${esc(c.id)}"${c.id===me?' selected':''}>${esc(c.name)}</option>`).join('')}</select><button type="button" class="pri sm" data-bulk>Assign ticked</button><span class="hint" id="bulkm"></span></div>`:''}`;
   } else if(DS.tab==='coaches'){
     body=allC.slice().sort((a,b)=>(b.id===me)-(a.id===me)||a.name.localeCompare(b.name)).map(c=>{ const st=DS.ath.filter(a=>mine(a)===c.id); const od=st.filter(a=>pstat(a.slug).k==='due').length, sn=st.filter(a=>pstat(a.slug).k==='soon').length, nn=st.filter(a=>pstat(a.slug).k==='new').length;
-      return `<section class="card coachc"><header><h3>${esc(c.name)}${c.id===me?' <span class="badge">You</span>':''}</h3><button type="button" class="sm" data-view="${esc(c.id)}">View students</button></header>
+      return `<section class="card coachc"><header><h3>${esc(c.name)}${c.id===me?' <span class="badge">You</span>':''}</h3><span class="row"><button type="button" class="sm" data-view="${esc(c.id)}">View students</button>${c.id===me?'':`<button type="button" class="sm danger" data-delcoach="${esc(c.id)}">Remove coach</button>`}</span></header>
        <p class="act" style="margin:0 0 8px">${actLine(c)}</p>
        <div class="dsum" style="margin:0"><span class="chip">${st.length} students</span><span class="chip ${od?'red':''}">${od} overdue</span><span class="chip ${nn?'amb':''}">${nn} new numbers</span><span class="chip">${sn} due in 7 days</span></div></section>`; }).join('')||'<p class="hint">No coaches yet.</p>';
+    const pend=(DS.invC||[]).filter(e=>!DS.coaches.some(c=>(c.email||'').toLowerCase()===e.toLowerCase()));
+    body+=`${pend.length?'<h3 class="sub">Invited, not signed up yet</h3><div class="card">'+pend.map(e=>`<div class="li"><div>${esc(e)} <span class="badge">Coach</span></div><button type="button" class="sm danger" data-cancelinv="${esc(e)}">Cancel invite</button></div>`).join('')+'</div>':''}
+     <form class="card" id="addcoach"><h3>Add a coach</h3><p class="hint" style="margin-bottom:10px">Enter their email. They then create their account on this site with that exact email and land here as a coach. If they already have an account, they become a coach right away.</p><label>Coach email<input type="email" id="acem" placeholder="coach@example.com" autocomplete="off"></label><button type="submit" class="pri">Add coach</button><p class="msg" id="acm" role="status"></p></form>`;
   }
   box.innerHTML=`<div class="dtop"><nav class="tabs" role="tablist" style="margin:0;flex:1">${tabs}</nav><a class="btn pri sm2" href="app.html">Open app</a></div>${body}<p class="msg" id="dashm" role="status"></p>`;
   $('#vTeam').hidden=DS.tab!=='team';
@@ -271,6 +278,26 @@ async function saveAsg(slug,patch){
   const cur=DS.asg[slug]||{}; const next=Object.assign({},cur,patch,{by:ST.user.email,ts:new Date().toISOString()});
   const {error}=await sb.from('docs').upsert({path:'assign/'+slug,data:next},{onConflict:'path'}); if(error) throw error; DS.asg[slug]=next;
 }
+async function removeAthlete(slug){
+  const ops=[sb.from('docs').delete().like('path','athletes/'+slug+'/%'),sb.from('docs').delete().eq('path','athletes/'+slug),sb.from('docs').delete().eq('path','assign/'+slug),sb.from('docs').delete().eq('path','onboarding/'+slug),sb.from('docs').delete().eq('path','reports/'+slug),sb.from('invites').delete().eq('slug',slug),sb.from('members').delete().eq('slug',slug).eq('role','athlete')];
+  for(const o of ops){ const {error}=await o; if(error) throw error; }
+  DS.ath=DS.ath.filter(a=>a.slug!==slug); delete DS.asg[slug]; delete DS.latest[slug]; DS.sel.delete(slug); DS.open.delete(slug);
+}
+async function removeCoach(id){
+  const c=allCoaches().find(c=>c.id===id); if(!c) return;
+  const slugs=DS.ath.filter(a=>coachKey(a.slug)===id).map(a=>a.slug);
+  for(const sl of slugs) await saveAsg(sl,{coach:'',coachName:''});
+  if(!c.virtual){
+    if(id===ST.user.id) throw new Error('You cannot remove yourself.');
+    if(c.email){ const r=await sb.from('invites').delete().ilike('email',c.email); if(r.error) throw r.error; }
+    let r=await sb.from('members').delete().eq('user_id',id); if(r.error) throw r.error;
+    await sb.from('docs').delete().eq('path','coaches/'+id);
+  }
+}
+document.addEventListener('submit',async e=>{ if(e.target.id!=='addcoach') return; e.preventDefault();
+  const em=$('#acem').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(em)){ setMsg('#acm','Enter a valid email.','bad'); return; }
+  const {error}=await sb.from('invites').upsert({email:em,role:'coach',slug:null},{onConflict:'email'}); if(error){ setMsg('#acm',error.message,'bad'); return; }
+  await loadDash(); drawDash(); setMsg('#acm','Added. Tell them to sign up with '+em+'.','ok'); });
 document.addEventListener('input',e=>{ if(e.target.id==='dq'){ DS.q=e.target.value; const p=e.target.selectionStart; drawDash(); const q=$('#dq'); q.focus(); q.setSelectionRange(p,p); } });
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('#vDash button, #vDash input[data-sel]'); if(!b||!$('#vDash').contains(b)) return;
@@ -280,6 +307,11 @@ document.addEventListener('click',async ev=>{
     if(b.dataset.cf){ DS.cf=b.dataset.cf; drawDash(); return; }
     if(b.dataset.view){ DS.cf=b.dataset.view; DS.f='all'; DS.tab='stu'; drawDash(); window.scrollTo(0,0); return; }
     if(b.dataset.edit){ const s=b.dataset.edit; if(DS.open.has(s)) DS.open.delete(s); else DS.open.add(s); drawDash(); return; }
+    if(b.dataset.delath){ const slug=b.dataset.delath; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete forever'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='Remove from program'; } },5000); return; }
+      b.disabled=true; await removeAthlete(slug); drawDash(); setMsg('#dashm','Removed.','ok'); return; }
+    if(b.dataset.delcoach){ const id=b.dataset.delcoach; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to remove'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='Remove coach'; } },5000); return; }
+      b.disabled=true; await removeCoach(id); await loadDash(); drawDash(); setMsg('#dashm','Coach removed. Their students are now unassigned.','ok'); return; }
+    if(b.dataset.cancelinv){ const {error}=await sb.from('invites').delete().eq('email',b.dataset.cancelinv); if(error) throw error; await loadDash(); drawDash(); return; }
     if(b.dataset.claim){ await touchMe({name:b.dataset.claim}); await loadDash(); drawDash(); return; }
     if(b.dataset.prog){ const cu=DS.asg[b.dataset.prog]||{}, cy=+cu.cycleDays||30, base=cu.redoDate&&cu.redoDate>today()?cu.redoDate:today(); await saveAsg(b.dataset.prog,{programUpdated:today(),redoDate:dplus(base,cy)}); drawDash(); return; }
     if(b.dataset.selall!==undefined){ const all=[...$('#vDash').querySelectorAll('input[data-sel]')]; const on=all.some(x=>!x.checked); all.forEach(x=>{ x.checked=on; if(on) DS.sel.add(x.dataset.sel); else DS.sel.delete(x.dataset.sel); }); return; }
