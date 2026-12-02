@@ -1,4 +1,3 @@
-[SETUP.md](https://github.com/user-attachments/files/35728743/SETUP.md)
 # Backyard Bullpens website: setup (about 15 minutes)
 
 You do this once. After that, new athletes are added from the site.
