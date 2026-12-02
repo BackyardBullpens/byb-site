@@ -46,7 +46,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div class="wrap">
   <header class="top"><div><h1>Backyard Bullpens</h1><small>Athlete progress</small></div><div class="row"><span id="who" class="hint"></span><button id="out" class="sm" hidden>Sign out</button></div></header>
 
-  <main id="cfgErr" class="card" hidden><h2>Almost ready</h2><p>Open <b>config.js</b> and paste your Supabase project URL and anon key. Steps are in SETUP.md.</p></main>
+  <main id="cfgErr" class="card" hidden><h2 id="cfgT">Almost ready</h2><p id="cfgP">Open <b>config.js</b> and paste your Supabase project URL and publishable key. Steps are in SETUP.md.</p></main>
+  <p id="boot" class="hint">Loading…</p>
 
   <section id="auth" hidden>
     <div class="card">
@@ -80,14 +81,22 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG=window.BYB_CONFIG||{}; 
-if(!CFG.url||/PASTE_/.test(CFG.url)||!CFG.anonKey||/PASTE_/.test(CFG.anonKey)||!window.supabase){ $('#cfgErr').hidden=false; return; }
-const sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+function problem(t,p){ $('#boot').hidden=true; $('#cfgT').textContent=t; $('#cfgP').textContent=p; $('#cfgErr').hidden=false; }
+window.addEventListener('error',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String(e.message||e)); });
+window.addEventListener('unhandledrejection',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String((e.reason&&e.reason.message)||e.reason)); });
+const URL_=String(CFG.url||'').trim(), KEY_=String(CFG.anonKey||'').trim();
+if(!window.supabase){ problem('The login library did not load','Check your internet connection and reload. If it keeps happening, an ad blocker or network filter may be blocking cdn.jsdelivr.net.'); return; }
+if(!URL_||/PASTE_/.test(URL_)||!KEY_||/PASTE_/.test(KEY_)){ problem('Almost ready','Open config.js on GitHub and paste your Supabase Project URL and publishable key in place of the PASTE_ text. Steps are in SETUP.md.'); return; }
+if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(URL_)){ problem('The Project URL in config.js does not look right','It should look exactly like https://abcdefgh.supabase.co (starts with https://, ends with .supabase.co, nothing after it, no spaces). What config.js has now starts with: '+URL_.slice(0,28)+'…'); return; }
+if(/^sb_secret_|service_role/i.test(KEY_)){ problem('Wrong key in config.js','That looks like a secret key. Do not put it on the website. Use the publishable key (starts with sb_publishable_) instead, and rotate the secret key in Supabase.'); return; }
+if(!/^(sb_publishable_|eyJ)/.test(KEY_)){ problem('The key in config.js does not look right','It should start with sb_publishable_ (or eyJ for the older anon key). What config.js has now starts with: '+KEY_.slice(0,12)+'…'); return; }
+let sb; try{ sb=window.supabase.createClient(URL_,KEY_,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}); }catch(e){ problem('Could not connect',String(e.message||e)); return; }
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});};
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
@@ -126,6 +135,7 @@ $('#out').onclick=async()=>{ await sb.auth.signOut(); };
 
 /* ---------- boot ---------- */
 async function boot(){
+  $('#boot').hidden=true;
   const {data:{session}}=await sb.auth.getSession(); ST.user=session&&session.user||null;
   for(const s of ['#auth','#pending','#app','#setpw']) $(s).hidden=true; $('#out').hidden=!ST.user; $('#who').textContent=ST.user?ST.user.email:'';
   if(!ST.user){ $('#auth').hidden=false; authMode('in'); return; }
