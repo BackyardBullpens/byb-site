@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e0e10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="BYB">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Kangaroo Court</title>
 <meta name="robots" content="noindex">
 <style>
@@ -85,7 +93,7 @@ button.viewc{padding:2px 16px 8px;display:block;text-align:left;width:100%}
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l7 7-3 3-7-7zM9.5 7.5L3 14l3 3 6.5-6.5M3 21h9"/></svg><div>Kangaroo Court<small>Backyard Bullpens</small></div></div>
+  <header class="top"><div class="logo"><img src="icons/logo-round.png" width="36" height="36" alt="" style="border-radius:50%"><div>Kangaroo Court<small>Backyard Bullpens</small></div></div>
     <div class="row"><a class="btn sm" href="app.html" id="lnkApp">App</a><a class="btn sm" href="index.html#stay" id="lnkHome">Account</a></div></header>
 
   <main id="boot" class="pad"><p class="hint" style="padding-top:16px">Loading…</p></main>
@@ -313,5 +321,6 @@ async function boot(){
 boot().catch(e=>problem('Could not load the team page',String((e&&e.message)||e)+' If this mentions "posts" or "schema cache", run supabase/feed.sql in Supabase first (see UPGRADE.md).'));
 })();
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
