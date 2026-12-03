@@ -66,6 +66,7 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
 #vDash .chips button{min-height:36px;font-size:13px}
 .danger{color:var(--bad);border-color:var(--bad)}
 .bulk{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px}
+.dtop{flex-wrap:wrap}.dtop .tabs{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -102,7 +103,7 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
   <section id="app" hidden>
     <div class="card" id="helloCard"><h2 id="hello">Welcome</h2>
       <p class="hint" style="margin-bottom:14px" id="helloP"></p>
-      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a></div></div>
+      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a><a class="btn" href="feed.html">Kangaroo Court</a></div></div>
     <div id="vDash" hidden></div>
     <div id="vTeam" hidden></div>
   </section>
@@ -193,7 +194,7 @@ async function loadDash(){
   DS.cdoc={}; cd.forEach(r=>DS.cdoc[r.id]=r.data||{});
   DS.coaches=(mem.data||[]).map(m=>{ const d=DS.cdoc[m.user_id]||{}; return {id:m.user_id,email:d.email||'',name:d.name||(d.email?d.email.split('@')[0]:'Coach '+m.user_id.slice(0,4)),lastSeen:d.lastSeen||'',lastEdit:d.lastEdit||'',known:!!d.email}; });
   DS.asg={}; asg.forEach(r=>DS.asg[r.id]=r.data||{});
-  matchCoaches();
+  matchCoaches(); autoName().catch(()=>{});
   DS.ath=ath.map(r=>({slug:r.id,name:(r.data&&r.data.name)||r.id,first:(r.data&&r.data.first)||'',last:(r.data&&r.data.last)||'',n:(r.data&&r.data.n)||0})).sort((a,b)=>a.name.localeCompare(b.name));
   DS.latest={}; dt.forEach(r=>{ const p=r.parent.split('/'); if(p.length!==3||!KINDS_D.includes(p[2])||!/^\d{4}-\d{2}-\d{2}$/.test(r.id)) return; const k=p[1]; if(!DS.latest[k]||r.id>DS.latest[k]) DS.latest[k]=r.id; });
 }
@@ -220,6 +221,11 @@ function matchCoaches(){
   DS.coaches.forEach(c=>{ c.rname=''; const hay=nz(c.name+' '+c.email.split('@')[0]);
     c.rname=names.find(n=>nz(n)===nz(c.name))||names.find(n=>n.split(/\s+/).some(t=>t.length>=4&&hay.includes(nz(t))&&nz(t)!==''))||''; });
   DS.virt=names.filter(n=>!DS.coaches.some(c=>c.rname===n)).map(n=>({id:'r:'+n,name:n,email:'',lastSeen:'',lastEdit:'',known:false,virtual:true}));
+}
+async function autoName(){ // give each coach their roster name so posts show "Vince Payne", not an email
+  for(const c of DS.coaches){ if(c.rname&&(DS.cdoc[c.id]||{}).name!==c.rname){
+    const d=Object.assign({},DS.cdoc[c.id]||{},{name:c.rname}); const {error}=await sb.from('docs').upsert({path:'coaches/'+c.id,data:d},{onConflict:'path'});
+    if(!error){ DS.cdoc[c.id]=d; c.name=c.rname; } } }
 }
 DS.tab='stu'; DS.f='all'; DS.cf=null; DS.q=''; DS.open=new Set();
 const allCoaches=()=>DS.coaches.concat(DS.virt||[]);
@@ -271,7 +277,7 @@ function drawDash(){
     body+=`${pend.length?'<h3 class="sub">Invited, not signed up yet</h3><div class="card">'+pend.map(e=>`<div class="li"><div>${esc(e)} <span class="badge">Coach</span></div><button type="button" class="sm danger" data-cancelinv="${esc(e)}">Cancel invite</button></div>`).join('')+'</div>':''}
      <form class="card" id="addcoach"><h3>Add a coach</h3><p class="hint" style="margin-bottom:10px">Enter their email. They then create their account on this site with that exact email and land here as a coach. If they already have an account, they become a coach right away.</p><label>Coach email<input type="email" id="acem" placeholder="coach@example.com" autocomplete="off"></label><button type="submit" class="pri">Add coach</button><p class="msg" id="acm" role="status"></p></form>`;
   }
-  box.innerHTML=`<div class="dtop"><nav class="tabs" role="tablist" style="margin:0;flex:1">${tabs}</nav><a class="btn pri sm2" href="app.html">Open app</a></div>${body}<p class="msg" id="dashm" role="status"></p>`;
+  box.innerHTML=`<div class="dtop"><nav class="tabs" role="tablist" style="margin:0;flex:1">${tabs}</nav><a class="btn sm2" href="feed.html">Kangaroo Court</a><a class="btn pri sm2" href="app.html">Open app</a></div>${body}<p class="msg" id="dashm" role="status"></p>`;
   $('#vTeam').hidden=DS.tab!=='team';
 }
 async function saveAsg(slug,patch){
