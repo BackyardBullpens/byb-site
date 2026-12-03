@@ -56,6 +56,9 @@ textarea,input[type=text]{font:inherit;color:var(--ink);background:transparent;b
 .badge{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:var(--gold);color:#1a1405;border-radius:5px;padding:1px 5px;font-weight:800;margin-left:6px;vertical-align:1px}
 .media{position:relative;background:var(--soft)}.media img,.media video{width:100%;max-height:78vh;object-fit:contain;display:block;background:#000}
 .media img{background:var(--soft);cursor:pointer}
+.media video{cursor:pointer}
+.mute{position:absolute;right:10px;bottom:10px;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;display:grid;place-items:center}
+.mute svg{display:block}
 .pop{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#fff;opacity:0}
 .pop svg{filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
 .pop.go{animation:pop .7s ease-out}
@@ -139,7 +142,7 @@ const URL_=String(CFG.url||'').trim(), KEY_=String(CFG.anonKey||'').trim();
 if(!window.supabase){ problem('The login library did not load','Check your connection and reload.'); return; }
 if(!URL_||/PASTE_/.test(URL_)||!KEY_||/PASTE_/.test(KEY_)){ problem('Almost ready','config.js is not filled in yet. See SETUP.md.'); return; }
 const sb=window.supabase.createClient(URL_,KEY_);
-const ST={uid:'',role:'',tab:'feed',feed:[],more:false,open:new Set(),sign:{},file:{p:null,c:null}};
+const ST={sound:false,uid:'',role:'',tab:'feed',feed:[],more:false,open:new Set(),sign:{},file:{p:null,c:null}};
 const agoTxt=ts=>{ const m=Math.max(0,Math.round((Date.now()-new Date(ts).getTime())/60000)); if(m<1) return 'just now'; if(m<60) return m+' min'; const h=Math.round(m/60); if(h<24) return h+' h'; const d=Math.round(h/24); return d+' d'; };
 const daysLeft=ts=>Math.max(0,DAYS-Math.floor((Date.now()-new Date(ts).getTime())/864e5));
 const IC={
@@ -147,6 +150,8 @@ const IC={
  chat:'<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 20.5l1.5-5.2A8 8 0 1 1 21 12z"/></svg>',
  trash:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
  pin:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg>',
+ on:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ off:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>',
  gavel:'<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l7 7-3 3-7-7zM9.5 7.5L3 14l3 3 6.5-6.5M3 21h9"/></svg>'};
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const hue=n=>{ let h=0; for(const c of String(n)) h=(h*31+c.charCodeAt(0))%360; return h; };
@@ -178,7 +183,7 @@ async function prepare(file){
   const mime=file.type&&file.type.startsWith('video/')?file.type:'video/mp4'; const ext=/quicktime/.test(mime)?'mov':/webm/.test(mime)?'webm':'mp4';
   return {blob:file,type:'video',ext,mime}; }
 function showPreview(box,m,onClear){ box.hidden=false; const u=URL.createObjectURL(m.blob);
-  box.innerHTML=(m.type==='image'?`<img src="${u}" alt="Photo to post">`:`<video src="${u}" controls playsinline muted></video>`)+'<button type="button" class="sm" data-clear>Remove</button>';
+  box.innerHTML=(m.type==='image'?`<img src="${u}" alt="Photo to post">`:`<video src="${u}" autoplay loop muted playsinline></video>`)+'<button type="button" class="sm" data-clear>Remove</button>';
   box.querySelector('[data-clear]').onclick=()=>{ box.hidden=true; box.innerHTML=''; onClear(); }; }
 async function sendPost(kind,bodyEl,prepared,msgSel,btn){
   const body=bodyEl.value.trim(); if(!body&&!prepared){ setMsg(msgSel,'Write something or add a photo or video.','bad'); return false; }
@@ -197,7 +202,7 @@ async function signFor(paths){ const need=[...new Set(paths.filter(p=>p&&!ST.sig
 function mediaHtml(p){
   if(p.media_expired||(!p.media_path&&p.media_type)) return `<div class="gone">${p.media_type==='video'?'Video':'Photo'} removed after ${DAYS} days</div>`;
   if(!p.media_path) return ''; const u=ST.sign[p.media_path]; if(!u) return '<div class="gone">Loading…</div>';
-  return `<div class="media">${p.media_type==='video'?`<video src="${esc(u)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(u)}" alt="" loading="lazy" data-dbl="${esc(p.id)}"><div class="pop">${IC.heart.replace('width="26" height="26"','width="90" height="90" fill="currentColor"')}</div>`}</div>`; }
+  return `<div class="media">${p.media_type==='video'?`<video src="${esc(u)}#t=0.1" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback data-auto></video><button type="button" class="mute" data-mute aria-label="Sound on or off">${ST.sound?IC.on:IC.off}</button>`:`<img src="${esc(u)}" alt="" loading="lazy" data-dbl="${esc(p.id)}"><div class="pop">${IC.heart.replace('width="26" height="26"','width="90" height="90" fill="currentColor"')}</div>`}</div>`; }
 const canDel=p=>p.author===ST.uid||ST.role==='coach';
 
 /* ---------- feed ---------- */
@@ -227,8 +232,13 @@ function postHtml(x){
    ${open?`<div class="comments">${cm||'<p class="hint">No comments yet.</p>'}<form class="cmf" data-cf="${p.id}"><input type="text" maxlength="1000" placeholder="Add a comment" aria-label="Add a comment"><button type="submit">Post</button></form></div>`
         :`<button type="button" class="lnk viewc" data-cm="${p.id}">${nc?`View all ${nc} ${nc===1?'comment':'comments'}`:'Add a comment'}</button>`}
   </article>`; }
-function drawFeed(){ const box=$('#feedList');
-  box.innerHTML=ST.feed.length?ST.feed.map(postHtml).join(''):`<div class="empty">${IC.gavel}<br>Court is in session. Be the first to post.</div>`; $('#feedMore').hidden=!ST.more; }
+let feedSig='';
+const sigNow=()=>ST.feed.map(x=>[x.p.id,x.p.pinned,x.p.media_expired,x.p.author_name,[...x.likes].length,x.likes.has(ST.uid),x.comments.map(c=>c.id+c.author_name).join(','),ST.open.has(x.p.id)].join('|')).join('~')+'#'+ST.more+'#'+Object.keys(ST.sign).length;
+function patchLike(x){ const a=document.querySelector('article[data-id="'+x.p.id+'"]'); if(!a) return; a.querySelector('.like').setAttribute('aria-pressed',String(x.likes.has(ST.uid)));
+  const n=x.likes.size; let l=a.querySelector('.likes'); if(!n){ if(l) l.remove(); } else { if(!l){ l=document.createElement('div'); l.className='likes'; a.querySelector('.acts').after(l); } l.textContent=n+' '+(n===1?'like':'likes'); } feedSig=sigNow(); }
+function drawFeed(force){ const box=$('#feedList'); const sig=sigNow();
+  if(!force&&sig===feedSig&&box.childElementCount) return; feedSig=sig;
+  box.innerHTML=ST.feed.length?ST.feed.map(postHtml).join(''):`<div class="empty">${IC.gavel}<br>Court is in session. Be the first to post.</div>`; $('#feedMore').hidden=!ST.more; watchVideos(); }
 let lastTap={id:'',t:0};
 $('#feedList').addEventListener('click',ev=>{ const im=ev.target.closest('img[data-dbl]'); if(!im) return; const now=Date.now(), id=im.dataset.dbl;
   if(lastTap.id===id&&now-lastTap.t<350){ lastTap={id:'',t:0}; const pop=im.parentElement.querySelector('.pop'); pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
@@ -237,8 +247,8 @@ $('#feedList').addEventListener('click',async ev=>{
   const b=ev.target.closest('button'); if(!b) return; const d=b.dataset;
   try{
     if(d.like){ const x=ST.feed.find(r=>r.p.id===d.like); if(!x) return; const was=x.likes.has(ST.uid);
-      if(was) x.likes.delete(ST.uid); else x.likes.add(ST.uid); drawFeed();
-      const q=was?sb.from('likes').delete().eq('post_id',d.like).eq('user_id',ST.uid):sb.from('likes').insert({post_id:d.like}); const {error}=await q; if(error){ if(was) x.likes.add(ST.uid); else x.likes.delete(ST.uid); drawFeed(); } return; }
+      if(was) x.likes.delete(ST.uid); else x.likes.add(ST.uid); patchLike(x);
+      const q=was?sb.from('likes').delete().eq('post_id',d.like).eq('user_id',ST.uid):sb.from('likes').insert({post_id:d.like}); const {error}=await q; if(error){ if(was) x.likes.add(ST.uid); else x.likes.delete(ST.uid); patchLike(x); } return; }
     if(d.cm){ if(ST.open.has(d.cm)) ST.open.delete(d.cm); else ST.open.add(d.cm); drawFeed(); return; }
     if(d.pin){ const x=ST.feed.find(r=>r.p.id===d.pin); const {error}=await sb.from('posts').update({pinned:!x.p.pinned}).eq('id',d.pin); if(error) throw error; await loadFeed(false); return; }
     if(d.del){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; const old=b.innerHTML; b.innerHTML='<span style="color:var(--bad);font-size:13px;font-weight:700;padding:0 8px">Delete?</span>'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.innerHTML=old; } },4000); return; }
@@ -266,9 +276,10 @@ let chatRows=[], chatTimer=null;
 async function loadChat(){
   const r=await sb.from('posts').select('*').eq('kind','chat').order('created_at',{ascending:false}).limit(80); if(r.error) throw r.error;
   chatRows=(r.data||[]).reverse(); await signFor(chatRows.map(p=>p.media_path)); drawChat(); }
-function drawChat(){ const box=$('#chatList'), near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+let chatSig='';
+function drawChat(){ const box=$('#chatList'); const csig=chatRows.map(p=>[p.id,p.media_expired,p.author_name,p.media_path?1:0].join('|')).join('~')+'#'+Object.keys(ST.sign).length; if(csig===chatSig&&box.childElementCount) return; chatSig=csig; const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   box.innerHTML=chatRows.length?chatRows.map(p=>{ const me=p.author===ST.uid; return `<div class="bub${me?' me':''}" data-id="${p.id}">${me?'':avHtml(p.author_name,p.author_role,true)}<div class="in"><div class="nm">${me?'You':esc(p.author_name||'Member')}${p.author_role==='coach'&&!me?' \u00b7 Coach':''}<i>${agoTxt(p.created_at)}</i>${canDel(p)?`<button type="button" class="x" data-delm="${p.id}" aria-label="Delete message">Delete</button>`:''}</div>${p.body?`<div class="t">${esc(p.body)}</div>`:''}${mediaHtml(p)}</div></div>`; }).join(''):`<div class="empty">${IC.gavel}<br>No messages yet. Say hi to the team.</div>`;
-  if(near||!box.dataset.once){ box.scrollTop=box.scrollHeight; box.dataset.once='1'; } }
+  if(near||!box.dataset.once){ box.scrollTop=box.scrollHeight; box.dataset.once='1'; } watchVideos(); }
 $('#chatList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-delm]'); if(!b) return;
   if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Sure?'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='Delete'; } },4000); return; }
   try{ await removePost(b.dataset.delm); await loadChat(); }catch(e){ setMsg('#cMsg',e.message,'bad'); } });
@@ -280,6 +291,12 @@ async function sendChat(){ const ok=await sendPost('chat',$('#cBody'),ST.file.c,
 $('#cGo').onclick=sendChat;
 $('#cBody').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendChat(); } });
 
+/* ---------- videos play by themselves while they are on screen ---------- */
+const vio=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{ const v=e.target; if(e.isIntersecting&&e.intersectionRatio>=0.6&&!document.hidden){ v.muted=!ST.sound; const p=v.play(); if(p&&p.catch) p.catch(()=>{ v.muted=true; ST.sound=false; v.play().catch(()=>{}); }); } else v.pause(); }),{threshold:[0,0.6]}):null;
+function watchVideos(){ document.querySelectorAll('video[data-auto]').forEach(v=>{ if(v.dataset.w) return; v.dataset.w='1'; v.muted=!ST.sound; if(vio) vio.observe(v); else v.play().catch(()=>{}); }); }
+function applySound(){ document.querySelectorAll('video[data-auto]').forEach(v=>{ v.muted=!ST.sound; }); document.querySelectorAll('.mute').forEach(b=>{ b.innerHTML=ST.sound?IC.on:IC.off; }); }
+document.addEventListener('click',ev=>{ const t=ev.target.closest('video[data-auto],.mute'); if(!t) return; ST.sound=!ST.sound; applySound(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) document.querySelectorAll('video[data-auto]').forEach(v=>v.pause()); });
 /* ---------- tabs, refresh, 7-day clean-up ---------- */
 function setTab(t,skip){ ST.tab=t; document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   $('#vFeed').hidden=t!=='feed'; $('#vChat').hidden=t!=='chat'; if(location.hash.slice(1)!==t) history.replaceState(null,'','#'+t);
