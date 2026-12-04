@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e0e10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="BYB">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>Backyard Bullpens</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f2f2f4;--panel:#fff;--ink:#14151a;--mut:#5d6270;--line:#dcdde3;--acc:#d3142a;--accInk:#fff;--bad:#b3261e;--ok:#17803d}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0d10;--panel:#16181d;--ink:#f1f2f5;--mut:#9aa0ad;--line:#2a2d35;--acc:#ff3347;--accInk:#fff;--bad:#ff7b72;--ok:#4cd07d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top,0px)) 0 12px;border-bottom:3px solid var(--acc);margin-bottom:16px}
+header.top h1{margin:0;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
+header.top small{display:block;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+h2{font-size:22px;margin:0 0 8px;text-wrap:balance} h3{font-size:16px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin:0 0 12px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px;padding:0 16px;font-weight:600}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button.lnk{border:0;background:none;color:var(--mut);text-decoration:underline;min-height:36px;padding:0 4px;font-weight:500}
+button.sm{min-height:34px;padding:0 10px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.msg{min-height:22px;margin:6px 0 0;font-size:14px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.hint{color:var(--mut);font-size:13px;margin:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);min-height:46px;letter-spacing:.08em;text-transform:uppercase;font-size:14px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.ath{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;min-height:56px}
+.ath small{color:var(--mut);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tile b{display:block;font-size:26px;line-height:1.1}.tile span{color:var(--mut);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.scroll{overflow-x:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.chips button{min-height:38px}.chips button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.sub{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:0}.li>div{min-width:0;overflow-wrap:anywhere}
+.pos{color:var(--ok);font-weight:700}.neg{color:var(--bad);font-weight:700}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line);min-height:48px;padding:0 20px;font-weight:700;text-decoration:none;color:var(--ink)}a.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+
+.dsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.dsum .chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.chip.red{border-color:var(--bad);color:var(--bad)}.chip.amb{border-color:#d9a21b;color:#d9a21b}
+.coachc{margin:0 0 18px}.coachc>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline;margin-bottom:6px}
+.coachc h3{margin:0;font-size:18px}.act{font-size:13px;color:var(--mut)}.act b{color:var(--ink)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px}.dot.on{background:var(--ok)}
+.stu{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}.stu:last-child{border-bottom:0}
+.stu .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.stu a.nm{font-weight:700;color:var(--ink);text-decoration:none;font-size:16px}.stu a.nm:hover{text-decoration:underline}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--mut)}
+.pill.due{border-color:var(--bad);color:var(--bad)}.pill.new,.pill.soon{border-color:#d9a21b;color:#d9a21b}.pill.ok{border-color:var(--ok);color:var(--ok)}
+.stu .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stu select{min-height:36px;font-size:13px;padding:0 8px;width:auto}
+.stu button.sm{min-height:36px}.bulk{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
+.badge{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mut)}
+.dtop{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:14px}.dtop .tabs{border:0}a.btn.sm2{min-height:36px;padding:0 14px;font-size:13px;white-space:nowrap}
+.srow{padding:11px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.srow:last-child{border-bottom:0}
+.srow .si{min-width:0}.srow a.nm{font-weight:700;color:var(--ink);text-decoration:none;font-size:16px}.srow a.nm:hover{text-decoration:underline}
+.srow .pill{grid-column:1;justify-self:start}.srow .sa{grid-column:2;grid-row:1/3;display:flex;gap:4px;align-items:center}.srow .sedit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;background:var(--bg);border-radius:10px;padding:10px}.srow .sedit label{margin:0;flex:1;min-width:140px}
+.tile{cursor:pointer;text-align:left}.tile[aria-pressed=true]{border-color:var(--ink)}.tile.red b{color:var(--bad)}.tile.amb b{color:#d9a21b}
+#vDash .tiles{grid-template-columns:repeat(4,1fr);gap:8px}#vDash .tile{padding:10px 8px}#vDash .tile b{font-size:24px}#vDash .tile span{font-size:11px;letter-spacing:.03em}.dtop .tabs button{padding:0 10px}
+#vDash .chips button{min-height:36px;font-size:13px}
+.danger{color:var(--bad);border-color:var(--bad)}
+.bulk{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px}
+.dtop{flex-wrap:wrap}.dtop .tabs{flex:1 1 100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="row" style="flex-wrap:nowrap;gap:10px"><img src="icons/logo-round.png" width="40" height="40" alt="" style="border-radius:50%"><div><h1>Backyard Bullpens</h1><small>Performance tracking</small></div></div><div class="row"><span id="who" class="hint"></span><button id="out" class="sm" hidden>Sign out</button></div></header>
+
+  <main id="cfgErr" class="card" hidden><h2 id="cfgT">Almost ready</h2><p id="cfgP">Open <b>config.js</b> and paste your Supabase project URL and publishable key. Steps are in SETUP.md.</p></main>
+  <p id="boot" class="hint">Loading…</p>
+
+  <section id="auth" hidden>
+    <div class="card">
+      <h2 id="authT">Sign in</h2>
+      <p class="hint" id="authH" style="margin-bottom:14px">Use the email your coach invited.</p>
+      <form id="authF" autocomplete="on">
+        <label>Email<input id="em" type="email" autocomplete="email" required></label>
+        <label id="pwL">Password<input id="pw" type="password" autocomplete="current-password" minlength="8" required></label>
+        <div class="row"><button class="pri" id="authGo" type="submit">Sign in</button></div>
+      </form>
+      <p class="msg" id="authM" role="status"></p>
+      <div class="row"><button class="lnk" id="goUp" type="button">First time? Create your account</button><button class="lnk" id="goReset" type="button">Forgot password</button></div>
+    </div>
+  </section>
+
+  <section id="setpw" hidden>
+    <div class="card"><h2>Choose a new password</h2>
+      <form id="pwF"><label>New password<input id="np" type="password" autocomplete="new-password" minlength="8" required></label><button class="pri" type="submit">Save password</button></form>
+      <p class="msg" id="pwM" role="status"></p></div>
+  </section>
+
+  <section id="pending" hidden>
+    <div class="card"><h2>Waiting on your coach</h2><p>You are signed in, but this email has not been added to the team yet. Ask your coach to invite <b id="pendEm"></b>, then reload this page.</p></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card" id="helloCard"><h2 id="hello">Welcome</h2>
+      <p class="hint" style="margin-bottom:14px" id="helloP"></p>
+      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a><a class="btn" href="feed.html">Kangaroo Court</a></div></div>
+    <div id="vDash" hidden></div>
+    <div id="vTeam" hidden></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=window.BYB_CONFIG||{};
+function problem(t,p){ $('#boot').hidden=true; $('#cfgT').textContent=t; $('#cfgP').textContent=p; $('#cfgErr').hidden=false; }
+window.addEventListener('error',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String(e.message||e)); });
+window.addEventListener('unhandledrejection',e=>{ if($('#boot')&&!$('#boot').hidden) problem('Something went wrong loading the page',String((e.reason&&e.reason.message)||e.reason)); });
+const URL_=String(CFG.url||'').trim(), KEY_=String(CFG.anonKey||'').trim();
+if(!window.supabase){ problem('The login library did not load','Check your internet connection and reload. If it keeps happening, an ad blocker or network filter may be blocking cdn.jsdelivr.net.'); return; }
+if(!URL_||/PASTE_/.test(URL_)||!KEY_||/PASTE_/.test(KEY_)){ problem('Almost ready','Open config.js on GitHub and paste your Supabase Project URL and publishable key in place of the PASTE_ text. Steps are in SETUP.md.'); return; }
+if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(URL_)){ problem('The Project URL in config.js does not look right','It should look exactly like https://abcdefgh.supabase.co (starts with https://, ends with .supabase.co, nothing after it, no spaces). What config.js has now starts with: '+URL_.slice(0,28)+'…'); return; }
+if(/^sb_secret_|service_role/i.test(KEY_)){ problem('Wrong key in config.js','That looks like a secret key. Do not put it on the website. Use the publishable key (starts with sb_publishable_) instead, and rotate the secret key in Supabase.'); return; }
+if(!/^(sb_publishable_|eyJ)/.test(KEY_)){ problem('The key in config.js does not look right','It should start with sb_publishable_ (or eyJ for the older anon key). What config.js has now starts with: '+KEY_.slice(0,12)+'…'); return; }
+let sb; try{ sb=window.supabase.createClient(URL_,KEY_,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}); }catch(e){ problem('Could not connect',String(e.message||e)); return; }
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});};
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
+
+/* ---------- sign in ---------- */
+let mode='in';
+function authMode(m){ mode=m; const up=m==='up',rs=m==='reset';
+  $('#authT').textContent=up?'Create your account':rs?'Reset your password':'Sign in';
+  $('#authH').textContent=up?'Use the exact email your coach invited. You will get a message to confirm it.':rs?'We will email you a link to choose a new password.':'Use the email your coach invited.';
+  $('#pwL').hidden=rs; $('#pw').required=!rs; $('#pw').autocomplete=up?'new-password':'current-password';
+  $('#authGo').textContent=up?'Create account':rs?'Send link':'Sign in';
+  $('#goUp').textContent=m==='in'?'First time? Create your account':'Back to sign in'; $('#goUp').dataset.m=m==='in'?'up':'in';
+  $('#goReset').hidden=m!=='in'; setMsg('#authM',''); }
+function setMsg(sel,t,k){ const e=$(sel); e.textContent=t||''; e.className='msg'+(k?' '+k:''); }
+$('#goUp').onclick=()=>authMode($('#goUp').dataset.m||'up'); $('#goReset').onclick=()=>authMode('reset');
+$('#authF').onsubmit=async ev=>{ ev.preventDefault(); const email=$('#em').value.trim(), password=$('#pw').value; setMsg('#authM','Working…'); $('#authGo').disabled=true;
+  try{
+    if(mode==='in'){ const {error}=await sb.auth.signInWithPassword({email,password}); if(error) throw error; }
+    else if(mode==='up'){ const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) throw error; setMsg('#authM',data.session?'Account created.':'Check your email and tap the confirmation link, then sign in.','ok'); }
+    else { const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) throw error; setMsg('#authM','If that email has an account, a reset link is on its way.','ok'); }
+  }catch(e){ setMsg('#authM',/invalid login/i.test(e.message)?'That email and password do not match.':e.message||'Something went wrong.','bad'); }
+  $('#authGo').disabled=false; };
+$('#pwF').onsubmit=async ev=>{ ev.preventDefault(); const {error}=await sb.auth.updateUser({password:$('#np').value}); if(error){ setMsg('#pwM',error.message,'bad'); return; } setMsg('#pwM','Password saved.','ok'); setTimeout(()=>{ $('#setpw').hidden=true; boot(); },700); };
+$('#out').onclick=async()=>{ await sb.auth.signOut(); };
+
+const ST={user:null,me:null,athletes:[]};
+async function boot(){
+  $('#boot').hidden=true;
+  const {data:{session}}=await sb.auth.getSession(); ST.user=session&&session.user||null;
+  for(const s of ['#auth','#pending','#app','#setpw']) $(s).hidden=true; $('#out').hidden=!ST.user; $('#who').textContent=ST.user?ST.user.email:'';
+  if(!ST.user){ $('#auth').hidden=false; authMode('in'); return; }
+  const {data:m,error}=await sb.from('members').select('role,slug').eq('user_id',ST.user.id).maybeSingle();
+  if(error||!m){ $('#pendEm').textContent=ST.user.email; $('#pending').hidden=false; return; }
+  if(m.role==='athlete'&&!/stay/.test(location.hash)){ location.replace('app.html'); return; }
+  ST.me=m; $('#app').hidden=false;
+  const coach=m.role==='coach'; $('#helloCard').hidden=coach;
+  $('#helloP').textContent=coach?'Your students are below, sorted by who needs a program update first. Tap a name to open that athlete.':'You are signed in. Open the app to see every athlete, the leaderboards and your own card. Use the My numbers tab inside to add your own velocity and speed. Only you and your coaches can change your numbers.';
+  $('#vDash').hidden=!coach; $('#vTeam').hidden=true; if(coach){ await touchMe(); try{ await loadDash(); drawDash(); }catch(e){ $('#vDash').innerHTML='<p class="msg bad">Could not load the coach dashboard: '+esc((e&&e.message)||e)+'</p>'; } drawTeam(); }
+}
+sb.auth.onAuthStateChange((ev,session)=>{ if(ev==='PASSWORD_RECOVERY'){ for(const s of ['#auth','#pending','#app']) $(s).hidden=true; $('#setpw').hidden=false; } else if(ev==='SIGNED_OUT') boot(); else if(ev==='SIGNED_IN'){ const id=session&&session.user&&session.user.id; if(!ST.user||ST.user.id!==id) boot(); } });
+
+function armDo(btn,fn){ if(btn.dataset.arm){ btn.disabled=true; fn().finally(()=>{ if(btn.isConnected){ btn.disabled=false; btn.textContent='Remove'; delete btn.dataset.arm; } }); return; } btn.dataset.arm='1'; btn.textContent='Sure?'; setTimeout(()=>{ if(btn.isConnected&&btn.dataset.arm){ delete btn.dataset.arm; btn.textContent='Remove'; } },4000); }
+
+
+/* ---------- coaches and their students ---------- */
+const KINDS_D=['velo','speed','power','cmj','arm','snaps'], DAY=86400000;
+const DS={coaches:[],cdoc:{},asg:{},ath:[],latest:{},sel:new Set()};
+async function pageAll(build){ const out=[]; for(let from=0;;from+=1000){ const r=await build().range(from,from+999); if(r.error) throw r.error; out.push(...r.data); if(r.data.length<1000) break; } return out; }
+const dparse=s=>{ const [y,m,d]=String(s).split('-').map(Number); return new Date(y,m-1,d); };
+const dplus=(s,n)=>{ const d=dparse(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const ddiff=(a,b)=>Math.round((dparse(b)-dparse(a))/DAY);
+function agoTxt(ts){ if(!ts) return ''; const m=Math.max(0,Math.round((Date.now()-new Date(ts).getTime())/60000)); if(m<2) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<24) return h+(h===1?' hour':' hours')+' ago'; const d=Math.round(h/24); return d+(d===1?' day':' days')+' ago'; }
+async function touchMe(patch){
+  try{ const path='coaches/'+ST.user.id; const r=await sb.from('docs').select('data').eq('path',path).maybeSingle();
+    const cur=(r.data&&r.data.data)||{}; await sb.from('docs').upsert({path,data:Object.assign(cur,{email:ST.user.email,lastSeen:new Date().toISOString()},patch||{})},{onConflict:'path'}); }catch(e){}
+}
+async function loadDash(){
+  const [mem,cd,asg,ath,dt,ivc]=await Promise.all([
+    sb.from('members').select('user_id,role').eq('role','coach'),
+    pageAll(()=>sb.from('docs').select('id,data').eq('parent','coaches').order('id')),
+    pageAll(()=>sb.from('docs').select('id,data').eq('parent','assign').order('id')),
+    pageAll(()=>sb.from('docs').select('id,data').eq('parent','athletes').order('id')),
+    pageAll(()=>sb.from('docs').select('parent,id').like('path','athletes/%/%/%').order('path')),
+    sb.from('invites').select('email').eq('role','coach')]);
+  DS.invC=(ivc.data||[]).map(r=>r.email);
+  if(mem.error) throw mem.error;
+  DS.cdoc={}; cd.forEach(r=>DS.cdoc[r.id]=r.data||{});
+  DS.coaches=(mem.data||[]).map(m=>{ const d=DS.cdoc[m.user_id]||{}; return {id:m.user_id,email:d.email||'',name:d.name||(d.email?d.email.split('@')[0]:'Coach '+m.user_id.slice(0,4)),lastSeen:d.lastSeen||'',lastEdit:d.lastEdit||'',known:!!d.email}; });
+  DS.asg={}; asg.forEach(r=>DS.asg[r.id]=r.data||{});
+  matchCoaches(); autoName().catch(()=>{});
+  DS.ath=ath.map(r=>({slug:r.id,name:(r.data&&r.data.name)||r.id,first:(r.data&&r.data.first)||'',last:(r.data&&r.data.last)||'',n:(r.data&&r.data.n)||0})).sort((a,b)=>a.name.localeCompare(b.name));
+  DS.latest={}; dt.forEach(r=>{ const p=r.parent.split('/'); if(p.length!==3||!KINDS_D.includes(p[2])||!/^\d{4}-\d{2}-\d{2}$/.test(r.id)) return; const k=p[1]; if(!DS.latest[k]||r.id>DS.latest[k]) DS.latest[k]=r.id; });
+}
+function pstat(slug){
+  const a=DS.asg[slug]||{}, prog=a.programUpdated, cyc=+a.cycleDays||30, latest=DS.latest[slug]||'';
+  if(['Inactive','On Hold'].includes(a.rosterStatus)) return {k:'ok',rank:4,txt:a.rosterStatus};
+  let due; if(a.redoDate) due=ddiff(today(),a.redoDate); else if(prog) due=cyc-ddiff(prog,today()); else return {k:'none',rank:2,txt:'Program date not set'+(latest?' \u00b7 latest numbers '+fmtD(latest):'')};
+  const newer=latest&&prog&&latest>prog;
+  if(due<0) return {k:'due',rank:0,txt:'Program overdue by '+(-due)+(due===-1?' day':' days')+(newer?' \u00b7 new numbers '+fmtD(latest):'')};
+  if(due===0) return {k:'due',rank:0,txt:'Program due today'+(newer?' \u00b7 new numbers '+fmtD(latest):'')};
+  if(newer) return {k:'new',rank:1,txt:'New numbers since program \u00b7 '+fmtD(latest)};
+  if(due<=7) return {k:'soon',rank:1.5,txt:'Program due in '+due+(due===1?' day':' days')+' \u00b7 '+fmtD(a.redoDate||dplus(prog,cyc))};
+  return {k:'ok',rank:3,txt:'Up to date \u00b7 next '+fmtD(a.redoDate||dplus(prog,cyc))};
+}
+const nz=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+function coachKey(slug){
+  const a=DS.asg[slug]||{};
+  if(a.coach&&DS.coaches.some(c=>c.id===a.coach)) return a.coach;
+  const rn=a.coachName; if(!rn) return '';
+  const c=DS.coaches.find(c=>c.rname===rn); return c?c.id:'r:'+rn;
+}
+function matchCoaches(){
+  const names=[...new Set(Object.values(DS.asg).map(a=>a.coachName).filter(Boolean))];
+  DS.coaches.forEach(c=>{ c.rname=''; const hay=nz(c.name+' '+c.email.split('@')[0]);
+    c.rname=names.find(n=>nz(n)===nz(c.name))||names.find(n=>n.split(/\s+/).some(t=>t.length>=4&&hay.includes(nz(t))&&nz(t)!==''))||''; });
+  DS.virt=names.filter(n=>!DS.coaches.some(c=>c.rname===n)).map(n=>({id:'r:'+n,name:n,email:'',lastSeen:'',lastEdit:'',known:false,virtual:true}));
+}
+async function autoName(){ // give each coach their roster name so posts show "Vince Payne", not an email
+  for(const c of DS.coaches){ if(c.rname&&(DS.cdoc[c.id]||{}).name!==c.rname){
+    const d=Object.assign({},DS.cdoc[c.id]||{},{name:c.rname}); const {error}=await sb.from('docs').upsert({path:'coaches/'+c.id,data:d},{onConflict:'path'});
+    if(!error){ DS.cdoc[c.id]=d; c.name=c.rname; } } }
+}
+DS.tab='stu'; DS.f='all'; DS.cf=null; DS.q=''; DS.open=new Set();
+const PROGS=['MLB','AAA','AA','A','Remote','ARP Program','HIU Client'], STATS=['Active','On Hold','Inactive'];
+const slugOf=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const optList=(list,cur,blank)=>(blank?'<option value="">'+blank+'</option>':'')+(cur&&!list.includes(cur)?'<option selected>'+esc(cur)+'</option>':'')+list.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
+const allCoaches=()=>DS.coaches.concat(DS.virt||[]);
+const cName=id=>{ const c=allCoaches().find(c=>c.id===id); return c?c.name:''; };
+function actLine(c){ const on=c.lastSeen&&Date.now()-new Date(c.lastSeen).getTime()<15*60000;
+  return `<span class="dot${on?' on':''}"></span>${on?'<b>Active now</b>':c.lastSeen?'Last on '+agoTxt(c.lastSeen):c.virtual?'No website login linked yet <button type="button" class="sm" data-claim="'+esc(c.name)+'">This is me</button>':c.known?'Not seen yet':'Has not signed in yet'} · ${c.lastEdit?'Updated numbers <b>'+agoTxt(c.lastEdit)+'</b>':'No number updates yet'}`; }
+function stuRow(a,showSel){
+  const st=pstat(a.slug), asg=DS.asg[a.slug]||{}, cyc=+asg.cycleDays||30, cur=coachKey(a.slug), open=DS.open.has(a.slug);
+  const opts='<option value="">Unassigned</option>'+allCoaches().map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.name)}${c.id===ST.user.id?' (you)':''}</option>`).join('');
+  const cy=[[14,'2 weeks'],[21,'3 weeks'],[28,'4 weeks'],[30,'30 days'],[42,'6 weeks'],[56,'8 weeks']].map(x=>`<option value="${x[0]}"${x[0]===cyc?' selected':''}>Every ${x[1]}</option>`).join('');
+  const meta=[cName(cur)||'No coach', asg.program, asg.redoDate?'Redo '+fmtD(asg.redoDate):'', a.last?'Last test '+fmtD(a.last):'No tests yet'].filter(Boolean).join(' · ');
+  const nm=`<a class="nm" href="app.html#a=${esc(a.slug)}">${esc(a.name)}</a>`;
+  return `<div class="srow" data-slug="${esc(a.slug)}"><div class="si">${showSel?`<label style="display:inline-flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-sel="${esc(a.slug)}"${DS.sel.has(a.slug)?' checked':''} style="width:auto;min-height:0"> ${nm}</label>`:nm}<div class="hint">${esc(meta)}</div></div>
+   <span class="pill ${st.k}">${esc(st.txt)}</span>
+   <div class="sa"><button type="button" class="sm" data-prog="${esc(a.slug)}">Redone</button><button type="button" class="sm lnk" data-edit="${esc(a.slug)}">${open?'Close':'Edit'}</button></div>
+   ${open?`<div class="sedit"><label>Coach<select data-asg="${esc(a.slug)}">${opts}</select></label><label>Program cycle<select data-cyc="${esc(a.slug)}">${cy}</select></label>
+     <label>Program<select data-prg="${esc(a.slug)}">${optList(PROGS,asg.program,'Not set')}</select></label><label>Status<select data-sts="${esc(a.slug)}">${optList(STATS,asg.rosterStatus||'Active')}</select></label><label>Next redo date<input type="date" data-rdo="${esc(a.slug)}" value="${esc(asg.redoDate||'')}"></label><div style="flex-basis:100%"><button type="button" class="sm danger" data-delath="${esc(a.slug)}">Remove from program</button><span class="hint" style="margin-left:8px">Deletes this player and all their numbers.</span></div></div>`:''}</div>`;
+}
+function drawDash(){
+  const box=$('#vDash'), me=ST.user.id, allC=allCoaches(), mine=a=>coachKey(a.slug);
+  if(DS.cf!==null&&DS.cf!=='all'&&DS.cf!=='un'&&!allC.some(c=>c.id===DS.cf)) DS.cf='all';
+  if(DS.cf===null){ DS.cf=DS.ath.some(a=>mine(a)===me)?me:'all'; }
+  const byRank=(x,y)=>pstat(x.slug).rank-pstat(y.slug).rank||String((DS.asg[x.slug]||{}).redoDate||'9').localeCompare(String((DS.asg[y.slug]||{}).redoDate||'9'))||x.name.localeCompare(y.name);
+  const isAssigned=a=>allC.some(c=>c.id===mine(a)), un=DS.ath.filter(a=>!isAssigned(a));
+  const tabs=[['stu','Students'],['coaches','Coaches'],['team','Team']].map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${DS.tab===k}">${l}${k==='stu'&&un.length?` <span class="badge">${un.length}</span>`:''}</button>`).join('');
+  let body='';
+  if(DS.tab==='stu'){
+    const q=nz(DS.q);
+    const base=DS.ath.filter(a=>(DS.cf==='all'||(DS.cf==='un'?!isAssigned(a):mine(a)===DS.cf))&&(!q||nz(a.name).includes(q)));
+    const cnt=k=>base.filter(a=>pstat(a.slug).k===k).length;
+    const tiles=[['due','red','Overdue',cnt('due')],['new','amb','New data',cnt('new')],['soon','amb','This week',cnt('soon')],['all','','All',base.length]]
+      .map(([k,c,l,v])=>`<button type="button" class="tile ${c}" data-f="${k}" aria-pressed="${DS.f===k}"><b>${v}</b><span>${l}</span></button>`).join('');
+    const chips=[['all','All coaches',DS.ath.length]].concat(allC.slice().sort((a,b)=>(b.id===me)-(a.id===me)||a.name.localeCompare(b.name)).map(c=>[c.id,c.name+(c.id===me?' (you)':''),DS.ath.filter(a=>mine(a)===c.id).length])).concat(un.length?[['un','Unassigned',un.length]]:[])
+      .map(([k,l,n])=>`<button type="button" data-cf="${esc(k)}" aria-pressed="${DS.cf===k}">${esc(l)} <span style="opacity:.6">${n}</span></button>`).join('');
+    const sel=allC.find(c=>c.id===DS.cf);
+    const list=base.filter(a=>DS.f==='all'||pstat(a.slug).k===DS.f).sort(byRank);
+    const showSel=DS.cf==='un';
+    const addForm=DS.addOpen?`<form class="card" id="addath"><h3>Add athlete</h3><div class="row" style="align-items:flex-end">
+       <label style="flex:2;min-width:180px">Name<input type="text" id="aaName" maxlength="60" placeholder="First and last name" autocomplete="off"></label>
+       <label style="flex:1;min-width:150px">Coach<select id="aaCoach"><option value="">Choose a coach</option>${allC.map(c=>`<option value="${esc(c.id)}"${(DS.cf===c.id||(DS.cf==='all'&&c.id===me))?' selected':''}>${esc(c.name)}${c.id===me?' (you)':''}</option>`).join('')}</select></label></div>
+       <div class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1;min-width:140px">Program<select id="aaProg">${optList(PROGS,'','Not set')}</select></label>
+       <label style="flex:1;min-width:140px">Next redo date<input type="date" id="aaRedo" value="${dplus(today(),30)}"></label></div>
+       <label style="margin-top:8px;display:block">Their email (optional, lets them log in)<input type="text" id="aaEmail" inputmode="email" placeholder="athlete@example.com" autocomplete="off"></label>
+       <div class="row" style="margin-top:10px"><button type="submit" class="pri">Add athlete</button><button type="button" data-addath>Cancel</button></div><p class="msg" id="aam" role="status"></p></form>`:'';
+    body=`<div class="row" style="margin:0 0 10px"><button type="button" class="pri sm" data-addath>+ Add athlete</button></div>${addForm}<div class="tiles">${tiles}</div>
+     <div class="chips">${chips}</div>
+     ${sel?`<p class="act" style="margin:0 0 10px">${actLine(sel)}</p>`:''}
+     <input type="search" id="dq" placeholder="Search a student" value="${esc(DS.q)}" style="margin-bottom:10px">
+     <div class="card" style="padding:4px 14px">${list.length?list.map(a=>stuRow(a,showSel)).join(''):'<p class="hint" style="padding:12px 0">'+(DS.f==='all'?'No students here.':'Nobody in this group. Tap All students to see everyone.')+'</p>'}</div>
+     ${showSel&&un.length?`<div class="bulk"><button type="button" class="sm" data-selall>Select all</button><select id="bulkc">${allC.map(c=>`<option value="${esc(c.id)}"${c.id===me?' selected':''}>${esc(c.name)}</option>`).join('')}</select><button type="button" class="pri sm" data-bulk>Assign ticked</button><span class="hint" id="bulkm"></span></div>`:''}`;
+  } else if(DS.tab==='coaches'){
+    body=allC.slice().sort((a,b)=>(b.id===me)-(a.id===me)||a.name.localeCompare(b.name)).map(c=>{ const st=DS.ath.filter(a=>mine(a)===c.id); const od=st.filter(a=>pstat(a.slug).k==='due').length, sn=st.filter(a=>pstat(a.slug).k==='soon').length, nn=st.filter(a=>pstat(a.slug).k==='new').length;
+      return `<section class="card coachc"><header><h3>${esc(c.name)}${c.id===me?' <span class="badge">You</span>':''}</h3><span class="row"><button type="button" class="sm" data-view="${esc(c.id)}">View students</button>${c.id===me?'':`<button type="button" class="sm danger" data-delcoach="${esc(c.id)}">Remove coach</button>`}</span></header>
+       <p class="act" style="margin:0 0 8px">${actLine(c)}</p>
+       <div class="dsum" style="margin:0"><span class="chip">${st.length} students</span><span class="chip ${od?'red':''}">${od} overdue</span><span class="chip ${nn?'amb':''}">${nn} new numbers</span><span class="chip">${sn} due in 7 days</span></div></section>`; }).join('')||'<p class="hint">No coaches yet.</p>';
+    const pend=(DS.invC||[]).filter(e=>!DS.coaches.some(c=>(c.email||'').toLowerCase()===e.toLowerCase()));
+    body+=`${pend.length?'<h3 class="sub">Invited, not signed up yet</h3><div class="card">'+pend.map(e=>`<div class="li"><div>${esc(e)} <span class="badge">Coach</span></div><button type="button" class="sm danger" data-cancelinv="${esc(e)}">Cancel invite</button></div>`).join('')+'</div>':''}
+     <form class="card" id="addcoach"><h3>Add a coach</h3><p class="hint" style="margin-bottom:10px">Enter their email. They then create their account on this site with that exact email and land here as a coach. If they already have an account, they become a coach right away.</p><label>Coach email<input type="email" id="acem" placeholder="coach@example.com" autocomplete="off"></label><button type="submit" class="pri">Add coach</button><p class="msg" id="acm" role="status"></p></form>`;
+  }
+  box.innerHTML=`<div class="dtop"><nav class="tabs" role="tablist" style="margin:0;flex:1">${tabs}</nav><a class="btn sm2" href="feed.html">Kangaroo Court</a><a class="btn pri sm2" href="app.html">Open app</a></div>${body}<p class="msg" id="dashm" role="status"></p>`;
+  $('#vTeam').hidden=DS.tab!=='team';
+}
+async function saveAsg(slug,patch){
+  const cur=DS.asg[slug]||{}; const next=Object.assign({},cur,patch,{by:ST.user.email,ts:new Date().toISOString()});
+  const {error}=await sb.from('docs').upsert({path:'assign/'+slug,data:next},{onConflict:'path'}); if(error) throw error; DS.asg[slug]=next;
+}
+async function removeAthlete(slug){
+  const ops=[sb.from('docs').delete().like('path','athletes/'+slug+'/%'),sb.from('docs').delete().eq('path','athletes/'+slug),sb.from('docs').delete().eq('path','assign/'+slug),sb.from('docs').delete().eq('path','onboarding/'+slug),sb.from('docs').delete().eq('path','reports/'+slug),sb.from('invites').delete().eq('slug',slug),sb.from('members').delete().eq('slug',slug).eq('role','athlete')];
+  for(const o of ops){ const {error}=await o; if(error) throw error; }
+  DS.ath=DS.ath.filter(a=>a.slug!==slug); delete DS.asg[slug]; delete DS.latest[slug]; DS.sel.delete(slug); DS.open.delete(slug);
+}
+async function removeCoach(id){
+  const c=allCoaches().find(c=>c.id===id); if(!c) return;
+  const slugs=DS.ath.filter(a=>coachKey(a.slug)===id).map(a=>a.slug);
+  for(const sl of slugs) await saveAsg(sl,{coach:'',coachName:''});
+  if(!c.virtual){
+    if(id===ST.user.id) throw new Error('You cannot remove yourself.');
+    if(c.email){ const r=await sb.from('invites').delete().ilike('email',c.email); if(r.error) throw r.error; }
+    let r=await sb.from('members').delete().eq('user_id',id); if(r.error) throw r.error;
+    await sb.from('docs').delete().eq('path','coaches/'+id);
+  }
+}
+document.addEventListener('submit',async e=>{ if(e.target.id!=='addath') return; e.preventDefault();
+  const name=$('#aaName').value.trim().replace(/\s+/g,' '), slug=slugOf(name), cv=$('#aaCoach').value, em=$('#aaEmail').value.trim().toLowerCase();
+  if(name.length<2||!slug){ setMsg('#aam','Type the athlete\'s name.','bad'); return; }
+  if(DS.ath.some(a=>a.slug===slug)){ setMsg('#aam',name+' is already in the program.','bad'); return; }
+  if(!cv){ setMsg('#aam','Choose a coach.','bad'); return; }
+  if(em&&!/^\S+@\S+\.\S+$/.test(em)){ setMsg('#aam','That email does not look right.','bad'); return; }
+  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true;
+  try{
+    let r=await sb.from('docs').upsert({path:'athletes/'+slug,data:{name,n:0,first:'',last:''}},{onConflict:'path'}); if(r.error) throw r.error;
+    await saveAsg(slug,Object.assign({program:$('#aaProg').value,redoDate:$('#aaRedo').value,rosterStatus:'Active',cycleDays:30},cv.startsWith('r:')?{coach:'',coachName:cv.slice(2)}:{coach:cv,coachName:''}));
+    if(em){ r=await sb.from('invites').upsert({email:em,role:'athlete',slug},{onConflict:'email'}); if(r.error) throw r.error; }
+    DS.ath.push({slug,name,first:'',last:'',n:0}); DS.ath.sort((a,b)=>a.name.localeCompare(b.name)); DS.addOpen=false; DS.cf=cv; DS.f='all'; drawDash();
+    setMsg('#dashm',name+' added'+(em?'. Tell them to sign up with '+em+'.':'.'),'ok');
+  }catch(x){ btn.disabled=false; setMsg('#aam',String(x.message||x),'bad'); }
+});
+document.addEventListener('submit',async e=>{ if(e.target.id!=='addcoach') return; e.preventDefault();
+  const em=$('#acem').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(em)){ setMsg('#acm','Enter a valid email.','bad'); return; }
+  const {error}=await sb.from('invites').upsert({email:em,role:'coach',slug:null},{onConflict:'email'}); if(error){ setMsg('#acm',error.message,'bad'); return; }
+  await loadDash(); drawDash(); setMsg('#acm','Added. Tell them to sign up with '+em+'.','ok'); });
+document.addEventListener('input',e=>{ if(e.target.id==='dq'){ DS.q=e.target.value; const p=e.target.selectionStart; drawDash(); const q=$('#dq'); q.focus(); q.setSelectionRange(p,p); } });
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('#vDash button, #vDash input[data-sel]'); if(!b||!$('#vDash').contains(b)) return;
+  try{
+    if(b.dataset.addath!==undefined){ DS.addOpen=!DS.addOpen; drawDash(); if(DS.addOpen){ const n=$('#aaName'); if(n) n.focus(); } return; }
+    if(b.dataset.tab){ DS.tab=b.dataset.tab; drawDash(); return; }
+    if(b.dataset.f){ DS.f=b.dataset.f; drawDash(); return; }
+    if(b.dataset.cf){ DS.cf=b.dataset.cf; drawDash(); return; }
+    if(b.dataset.view){ DS.cf=b.dataset.view; DS.f='all'; DS.tab='stu'; drawDash(); window.scrollTo(0,0); return; }
+    if(b.dataset.edit){ const s=b.dataset.edit; if(DS.open.has(s)) DS.open.delete(s); else DS.open.add(s); drawDash(); return; }
+    if(b.dataset.delath){ const slug=b.dataset.delath; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete forever'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='Remove from program'; } },5000); return; }
+      b.disabled=true; await removeAthlete(slug); drawDash(); setMsg('#dashm','Removed.','ok'); return; }
+    if(b.dataset.delcoach){ const id=b.dataset.delcoach; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to remove'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='Remove coach'; } },5000); return; }
+      b.disabled=true; await removeCoach(id); await loadDash(); drawDash(); setMsg('#dashm','Coach removed. Their students are now unassigned.','ok'); return; }
+    if(b.dataset.cancelinv){ const {error}=await sb.from('invites').delete().eq('email',b.dataset.cancelinv); if(error) throw error; await loadDash(); drawDash(); return; }
+    if(b.dataset.claim){ await touchMe({name:b.dataset.claim}); await loadDash(); drawDash(); return; }
+    if(b.dataset.prog){ const cu=DS.asg[b.dataset.prog]||{}, cy=+cu.cycleDays||30, base=cu.redoDate&&cu.redoDate>today()?cu.redoDate:today(); await saveAsg(b.dataset.prog,{programUpdated:today(),redoDate:dplus(base,cy)}); drawDash(); return; }
+    if(b.dataset.selall!==undefined){ const all=[...$('#vDash').querySelectorAll('input[data-sel]')]; const on=all.some(x=>!x.checked); all.forEach(x=>{ x.checked=on; if(on) DS.sel.add(x.dataset.sel); else DS.sel.delete(x.dataset.sel); }); return; }
+    if(b.dataset.sel){ if(b.checked) DS.sel.add(b.dataset.sel); else DS.sel.delete(b.dataset.sel); return; }
+    if(b.dataset.bulk!==undefined){ const c=$('#bulkc').value, list=[...DS.sel]; if(!list.length){ $('#bulkm').textContent='Tick at least one student.'; return; }
+      b.disabled=true; for(const slug of list) await saveAsg(slug,c.startsWith('r:')?{coach:'',coachName:c.slice(2)}:{coach:c,coachName:''}); DS.sel.clear(); drawDash(); setMsg('#dashm','Assigned '+list.length+' students.','ok'); return; }
+  }catch(e){ setMsg('#dashm',String(e.message||e),'bad'); }
+});
+document.addEventListener('change',async ev=>{
+  const e=ev.target; if(!e.closest||!e.closest('#vDash')) return;
+  try{
+    if(e.dataset.asg){ const v=e.value; await saveAsg(e.dataset.asg,v.startsWith('r:')?{coach:'',coachName:v.slice(2)}:{coach:v,coachName:''}); drawDash(); }
+    else if(e.dataset.prg){ await saveAsg(e.dataset.prg,{program:e.value}); drawDash(); }
+    else if(e.dataset.sts){ await saveAsg(e.dataset.sts,{rosterStatus:e.value}); drawDash(); }
+    else if(e.dataset.rdo){ await saveAsg(e.dataset.rdo,{redoDate:e.value}); drawDash(); }
+    else if(e.dataset.cyc){ await saveAsg(e.dataset.cyc,{cycleDays:+e.value}); drawDash(); }
+  }catch(x){ setMsg('#dashm',String(x.message||x),'bad'); }
+});
+
+
+/* ---------- coach tools ---------- */
+async function rosterNames(){
+  const out=[]; for(let from=0;;from+=1000){ const r=await sb.from('docs').select('id,data').eq('parent','athletes').order('id').range(from,from+999); if(r.error) throw r.error; out.push(...r.data.map(x=>({slug:x.id,name:(x.data&&x.data.name)||x.id}))); if(r.data.length<1000) break; }
+  return out.sort((a,b)=>a.name.localeCompare(b.name));
+}
+async function drawTeam(){
+  const box=$('#vTeam'); box.innerHTML='<p class="hint">Loading…</p>';
+  let ath; try{ ath=await rosterNames(); }catch(e){ box.innerHTML='<p class="msg bad">Could not load coach tools: '+esc((e&&e.message)||e)+'</p><p class="hint">If this mentions "docs" or "schema cache", the database update has not been run yet. Run supabase/schema.sql in the Supabase SQL Editor (see UPGRADE.md step 1), wait a minute, then reload.</p>'; return; }
+  const [ir,mr]=await Promise.all([sb.from('invites').select('email,role,slug').order('email'),sb.from('members').select('user_id,role,slug')]);
+  if(ir.error||mr.error){ box.innerHTML='<p class="msg bad">Could not load coach tools: '+esc((ir.error||mr.error).message)+'</p>'; return; }
+  const inv=ir.data||[], mem=mr.data||[];
+  const aOpts=ath.map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join('');
+  const rows=ath.map(a=>{ const iv=inv.filter(i=>i.slug===a.slug), joined=mem.some(m=>m.slug===a.slug&&m.role==='athlete');
+    return `<div class="li"><div><b>${esc(a.name)}</b><br><span class="hint">${joined?'<span class="pos">Has an account</span>':iv.length?'Invited, not signed up yet':'No invite yet'}${iv.length?' · '+iv.map(i=>esc(i.email)).join(', '):''}</span></div></div>`; }).join('')||'<p class="hint">No athletes yet. Run the data import below, or add athletes inside the app.</p>';
+  const coaches=inv.filter(i=>i.role==='coach').map(i=>`<div class="li"><div>${esc(i.email)} <span class="badge">Coach</span></div><button class="sm" data-rmi="${esc(i.email)}">Remove</button></div>`).join('');
+  const athInv=inv.filter(i=>i.role==='athlete').map(i=>`<div class="li"><div>${esc(i.email)} <span class="hint">· ${esc((ath.find(a=>a.slug===i.slug)||{}).name||i.slug||'')}</span></div><button class="sm" data-rmi="${esc(i.email)}">Remove</button></div>`).join('');
+  box.innerHTML=`<h2>Coach tools</h2>
+  <form class="card" id="fi"><h3>Invite a login</h3><p class="hint" style="margin-bottom:10px">Add the invite first. Then the person creates their account on this site with that exact email. Athletes can change only the numbers on their own card.</p>
+   <div class="grid"><label>Who is it for<select id="iw"><option value="">Choose…</option>${aOpts}<option value="__coach">A new coach</option></select></label><label>Email<input id="ie" type="email" required></label></div>
+   <div class="row"><button class="pri" type="submit">Save invite</button></div><p class="msg" id="im" role="status"></p></form>
+  ${athInv?'<h3 class="sub">Athlete invites</h3><div class="card">'+athInv+'</div>':''}
+  ${coaches?'<h3 class="sub">Coach invites</h3><div class="card">'+coaches+'</div>':''}
+  <h3 class="sub">Athletes and accounts</h3><div class="card">${rows}</div>
+  <div class="card"><h3>Move your data in</h3><p class="hint" style="margin-bottom:10px">Choose the private data file (byb-data.json) that came with the site. It is added to the database; anything already there with the same name is replaced by the file's copy. You can run it again safely.</p>
+   <input id="impf" type="file" accept="application/json,.json"><div class="row" style="margin-top:10px"><button class="pri" id="impgo" type="button">Import data</button></div><p class="msg" id="impm" role="status"></p></div>
+  <div class="card"><h3>Backup</h3><p class="hint" style="margin-bottom:10px">Download a copy of everything in the database. Keep it somewhere private, not in GitHub.</p>
+   <div class="row"><button id="bkgo" type="button">Download backup</button></div><p class="msg" id="bkm" role="status"></p></div>`;
+  $('#fi').onsubmit=async ev=>{ ev.preventDefault(); const w=$('#iw').value, email=$('#ie').value.trim().toLowerCase(); if(!w){ setMsg('#im','Choose who the invite is for.','bad'); return; }
+    const row=w==='__coach'?{email,role:'coach',slug:null}:{email,role:'athlete',slug:w}; const {error}=await sb.from('invites').upsert(row,{onConflict:'email'});
+    if(error){ setMsg('#im',error.message,'bad'); return; } await drawTeam(); setMsg('#im','Invite saved for '+email+'.','ok'); };
+  box.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=()=>armDo(b,async()=>{ const {error}=await sb.from('invites').delete().eq('email',b.dataset.rmi); if(!error) await drawTeam(); }));
+  $('#impgo').onclick=doImport; $('#bkgo').onclick=doBackup;
+}
+const pathOk=p=>/^[A-Za-z0-9_.~:@+-]+(\/[A-Za-z0-9_.~:@+-]+)*$/.test(p)&&p.length<400;
+async function doImport(){
+  const f=$('#impf').files[0]; if(!f){ setMsg('#impm','Choose the data file first.','bad'); return; }
+  let j; try{ j=JSON.parse(await f.text()); }catch(e){ setMsg('#impm','That file is not valid. Use the byb-data.json that came with the site.','bad'); return; }
+  const docs=Array.isArray(j)?j:j&&j.docs; if(!Array.isArray(docs)||!docs.length){ setMsg('#impm','No data found in that file.','bad'); return; }
+  const rows=docs.filter(d=>d&&pathOk(d.path)).map(d=>({path:d.path,data:d.data==null?{}:d.data}));
+  const skipped=docs.length-rows.length; const btn=$('#impgo'); btn.disabled=true; let done=0;
+  try{
+    for(let i=0;i<rows.length;i+=100){ const chunk=rows.slice(i,i+100); const {error}=await sb.from('docs').upsert(chunk,{onConflict:'path'}); if(error) throw error; done+=chunk.length; setMsg('#impm','Importing… '+done+' of '+rows.length); }
+    await drawTeam(); setMsg('#impm','Done. '+done+' items imported'+(skipped?' ('+skipped+' skipped because their names were not valid)':'')+'. Open the app to see them.','ok'); return;
+  }catch(e){ setMsg('#impm','Stopped after '+done+' of '+rows.length+': '+(e.message||e)+'. Run it again to continue.','bad'); }
+  if(btn.isConnected) btn.disabled=false;
+}
+async function doBackup(){
+  setMsg('#bkm','Collecting…'); const all=[];
+  try{ for(let from=0;;from+=1000){ const r=await sb.from('docs').select('path,data').order('path').range(from,from+999); if(r.error) throw r.error; all.push(...r.data); if(r.data.length<1000) break; }
+    const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),docs:all})],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='byb-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setMsg('#bkm','Saved '+all.length+' items.','ok');
+  }catch(e){ setMsg('#bkm',String(e.message||e),'bad'); }
+}
+boot();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
