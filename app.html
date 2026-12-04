@@ -4,6 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e0e10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="BYB">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>BYB Report GENERATOR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
 <style>
@@ -3266,7 +3274,8 @@ async function phLoad(slug){
   if(PH.uid==null){ try{ const u=await claude.use('user'); PH.uid=String((u&&await u.id())||''); }catch(e){ PH.uid=''; } }
 }
 const phOk=d=>typeof d==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d)&&d.length<420000;
-function phCan(){ return !ro; }
+function phMine(){ return !!(window.BYB_ME&&window.BYB_ME.slug&&cur===window.BYB_ME.slug); }
+function phCan(){ return !ro||phMine(); }
 function phImg(ini){
   const d=PH.slug===cur&&PH.p&&PH.p.data;
   return phOk(d)?`<img class="pc-ph" alt="Photo of ${esc((roster.find(x=>x.id===cur)||{}).name||'athlete')}" src="${d}">`:`<div class="pc-mono" aria-hidden="true">${esc(ini)}</div>`;
@@ -3277,13 +3286,13 @@ function phAct(){
   return `<div class="pc-act"><button type="button" class="btn sm" data-pcam>${has?'Change photo':'Add photo'}</button>${has?'<button type="button" class="btn sm" data-pcrm>Remove</button>':''}<input type="file" id="pcFile" accept="image/*" hidden>${PH.msg?`<small class="pc-msg" role="status">${esc(PH.msg)}</small>`:''}</div>`;
 }
 function phPick(btn){
-  if(ro&&!PH.p&&!PH.arm){ PH.arm=true; btn.textContent='This is my card. Choose a photo'; PH.msg='Only add a photo to your own card. Once it is added, only you and the coaches can change it.'; const m=btn.parentNode.querySelector('.pc-msg'); if(m) m.textContent=PH.msg; else btn.parentNode.insertAdjacentHTML('beforeend','<small class="pc-msg" role="status">'+esc(PH.msg)+'</small>'); return; }
+  if(ro&&!phMine()&&!PH.p&&!PH.arm){ PH.arm=true; btn.textContent='This is my card. Choose a photo'; PH.msg='Only add a photo to your own card. Once it is added, only you and the coaches can change it.'; const m=btn.parentNode.querySelector('.pc-msg'); if(m) m.textContent=PH.msg; else btn.parentNode.insertAdjacentHTML('beforeend','<small class="pc-msg" role="status">'+esc(PH.msg)+'</small>'); return; }
   PH.arm=false; const f=$('#pcFile'); if(f){ f.value=''; f.click(); }
 }
 async function phFile(f){
   if(!f||PH.busy||!cur) return;
   if(!/^image\//.test(f.type||'')){ PH.msg='Pick a photo file (a JPG, PNG or phone photo).'; drawMain(); return; }
-  if(ro&&PH.p&&PH.p.owner!==PH.uid){ PH.msg='Only the athlete who added this photo or a coach can change it.'; drawMain(); return; }
+  if(ro&&!phMine()&&PH.p&&PH.p.owner!==PH.uid){ PH.msg='Only the athlete who added this photo or a coach can change it.'; drawMain(); return; }
   PH.busy=true; PH.msg='Saving your photo…'; drawMain();
   try{
     const url=URL.createObjectURL(f), img=new Image();
@@ -4301,4 +4310,5 @@ Hist.boot();
 </body>
 </html>
 
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body></html>
