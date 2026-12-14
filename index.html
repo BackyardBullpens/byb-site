@@ -94,6 +94,9 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
 .alr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}.alr:first-of-type{border-top:0}
 .alr a{font-weight:700;color:var(--ink);text-decoration:none}.alr a:hover{text-decoration:underline}.alr small{color:var(--mut);text-align:right}
 .lb-t td.rk{font-weight:800;text-align:center}.lb-t thead th:nth-child(3){text-align:left}.lb-t td:nth-child(2){text-align:center}.lb-t th[scope=row]{text-align:left;white-space:nowrap}.lb-t th[scope=row] a{color:var(--ink);text-decoration:none;font-weight:700}.lb-nw{font-size:11px;font-weight:700;color:var(--acc);text-transform:uppercase}.ac-t{border-collapse:collapse;width:100%;font-size:13px;min-width:620px}.ac-t th,.ac-t td{padding:8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.ac-t thead th{border-top:0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.ac-t th:first-child,.ac-t td:first-child{text-align:center}.ac-wrap{overflow-x:auto}.ac-up{color:var(--ok);font-weight:600}.ac-dn{color:var(--bad);font-weight:600}.ac-na{color:var(--mut)}.ac-d summary{cursor:pointer;font-weight:600}.act li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.act li:first-child{border-top:0}.act{margin:0;padding:0}
+.tr-it{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.tr-ath{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.tr-chk{flex-direction:row;align-items:center;gap:8px;margin:0;min-height:40px;color:var(--ink);font-size:14px}.tr-chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--acc)}
+.tr-row{border-top:1px solid var(--line);padding:10px 0}.tr-row:first-of-type{border-top:0}.tr-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.tr-d{margin-top:8px}.tr-d .li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -130,7 +133,7 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
   <section id="app" hidden>
     <div class="card" id="helloCard"><h2 id="hello">Welcome</h2>
       <p class="hint" style="margin-bottom:14px" id="helloP"></p>
-      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a><a class="btn" href="feed.html">Kangaroo Court</a></div></div>
+      <div class="row"><a class="btn pri" href="app.html">Open Backyard Bullpens</a><a class="btn" href="today.html">My training</a><a class="btn" href="feed.html">Kangaroo Court</a></div></div>
     <div id="vDash" hidden></div>
     <div id="vTeam" hidden></div>
   </section>
@@ -140,6 +143,7 @@ details.una>summary{cursor:pointer;font-weight:700;padding:6px 0}
 <script src="config.js"></script>
 <script src="armcare.js"></script>
 <script src="leaderboard.js"></script>
+<script src="training.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -260,7 +264,7 @@ async function autoName(){ // give each coach their roster name so posts show "V
     const d=Object.assign({},DS.cdoc[c.id]||{},{name:c.rname}); const {error}=await sb.from('docs').upsert({path:'coaches/'+c.id,data:d},{onConflict:'path'});
     if(!error){ DS.cdoc[c.id]=d; c.name=c.rname; } } }
 }
-DS.tab='home'; DS.lb={board:'velo',sub:'bp',mode:'current',days:90,lvl:'',scope:null}; DS.hf='prog'; DS.hs=null; DS.f='all'; DS.cf=null; DS.q=''; DS.lf=''; DS.open=new Set();
+DS.tr={off:0,scope:null,lvl:'',open:null,form:false,draft:null,busy:false,loaded:false,ws:[],logs:{},err:''}; DS.tab='home'; DS.lb={board:'velo',sub:'bp',mode:'current',days:90,lvl:'',scope:null}; DS.hf='prog'; DS.hs=null; DS.f='all'; DS.cf=null; DS.q=''; DS.lf=''; DS.open=new Set();
 const PROGS=['MLB','AAA','AA','A','Remote','ARP Program','HIU Client'], STATS=['Active','On Hold','Inactive'], LEVELS=['Middle school','High school','College','Professional'];
 const slugOf=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const optList=(list,cur,blank)=>(blank?'<option value="">'+blank+'</option>':'')+(cur&&!list.includes(cur)?'<option selected>'+esc(cur)+'</option>':'')+list.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
@@ -358,16 +362,125 @@ function lbBody(me){
    <p class="hint" style="margin:8px 0 0">${bd.low?'Lower times rank higher. ':''}${S.mode==='best'?`Personal best is the best result within the last ${S.days} days. `:''}Move compares today's rank with the rank a week ago. ${imp?'Improvement compares the latest test with '+(S.mode==='improved'?'the first test in the window.':'the test before it.'):'Change compares the latest test with the previous one.'}${S.board==='finger'&&S.sub==='all'?' Overall is the average of fingertip and mid-finger from the same test date.':''}</p>
    ${R.noRecent.length?`<details class="ac-d" style="margin-top:8px"><summary>${R.noRecent.length} not ranked (no ${esc(bd.t.toLowerCase())} test in the last ${S.days} days)</summary><p class="hint" style="margin:6px 0">${R.noRecent.map(x=>esc(x.name)+(x.last?' (last '+esc(fmtD(x.last))+')':' (never tested)')).join(', ')}</p></details>`:''}`;
 }
+
+/* ---------- Training: assign workouts, see who did them ---------- */
+const TR=()=>DS.tr, BT=window.BYBTR;
+const wkStartOf=(s)=>{ const d=dparse(s); return dplus(s,-((d.getDay()+6)%7)); };
+function newDraft(){ return {title:'',kind:'lift',date:today(),weeks:1,note:'',items:[BT.item('lift')],sel:new Set(),lvl:'',cf:'all'}; }
+async function loadTrain(){
+  const T=TR(); T.err=''; T.loaded=false; const a=dplus(wkStartOf(today()),T.off*7), b=dplus(a,6);
+  try{
+    const ws=await pageAll(()=>sb.from('workouts').select('*').gte('on_date',a).lte('on_date',b).order('on_date')); T.ws=ws; T.logs={};
+    for(let i=0;i<ws.length;i+=150){ const ids=ws.slice(i,i+150).map(w=>w.id); const r=await sb.from('workout_logs').select('*').in('workout_id',ids); if(r.error) throw r.error; (r.data||[]).forEach(l=>T.logs[l.workout_id]=l); }
+    T.loaded=true;
+  }catch(e){ T.err=String(e.message||e); }
+  drawDash(); if(T.flash){ setMsg('#dashm',T.flash,'ok'); T.flash=''; }
+}
+function trSync(){
+  const T=TR(), f=document.getElementById('tbf'); if(!f||!T.draft) return; const d=T.draft, v=id=>{ const e=f.querySelector('#'+id); return e?e.value:''; };
+  d.title=v('tbTitle'); d.kind=v('tbKind')||d.kind; d.date=v('tbDate')||d.date; d.weeks=Math.max(1,Math.min(12,parseInt(v('tbWeeks'),10)||1)); d.note=v('tbNote');
+  f.querySelectorAll('[data-ti]').forEach(e=>{ const it=d.items[+e.dataset.ti]; if(it) it[e.dataset.k]=e.value; });
+  f.querySelectorAll('input[data-sa]').forEach(e=>{ if(e.checked) d.sel.add(e.dataset.sa); else d.sel.delete(e.dataset.sa); });
+}
+function trForm(me,allC){
+  const T=TR(), d=T.draft, mine=a=>coachKey(a.slug);
+  let ath=DS.ath.filter(a=>isActive(a.slug)); if(d.cf!=='all') ath=ath.filter(a=>mine(a)===d.cf); if(d.lvl) ath=ath.filter(a=>(DS.asg[a.slug]||{}).level===d.lvl);
+  const chip=(attr,val,label,on)=>`<button type="button" data-${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const opt=(list,cur)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(l)}</option>`).join('');
+  const items=d.items.map((it,i)=>`<div class="tr-it"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:3;min-width:0">Exercise<input type="text" maxlength="80" data-ti="${i}" data-k="name" value="${esc(it.name)}" placeholder="e.g. Trap bar deadlift"></label><label style="flex:2;min-width:0">Type<select data-ti="${i}" data-k="cat">${opt(BT.CATS,it.cat)}</select></label></div>
+    <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:70px">Sets<input type="text" inputmode="numeric" data-ti="${i}" data-k="sets" value="${esc(it.sets)}"></label><label style="flex:1;min-width:80px">Reps<input type="text" maxlength="30" data-ti="${i}" data-k="reps" value="${esc(it.reps)}" placeholder="5"></label><label style="flex:2;min-width:110px">Load<input type="text" maxlength="40" data-ti="${i}" data-k="load" value="${esc(it.load)}" placeholder="RPE 8, 5 oz, BW"></label><label style="flex:1;min-width:80px">Rest<input type="text" maxlength="30" data-ti="${i}" data-k="rest" value="${esc(it.rest)}" placeholder="2 min"></label></div>
+    <label>Target (optional)<input type="text" maxlength="60" data-ti="${i}" data-k="target" value="${esc(it.target)}" placeholder="e.g. 85+ mph"></label>
+    <label>Coaching notes (optional)<input type="text" maxlength="400" data-ti="${i}" data-k="notes" value="${esc(it.notes)}"></label>
+    <label>Video link (optional, https only)<input type="text" maxlength="300" data-ti="${i}" data-k="video" value="${esc(it.video)}" placeholder="https://youtu.be/..."></label>
+    <div class="row"><button type="button" class="sm" data-tbup="${i}"${i?'':' disabled'}>Move up</button><button type="button" class="sm danger" data-tbrm="${i}">Remove</button></div></div>`).join('');
+  return `<form class="card" id="tbf"><h3>New workout</h3>
+   <div class="row" style="align-items:flex-end"><label style="flex:3;min-width:180px">Title<input type="text" id="tbTitle" maxlength="80" value="${esc(d.title)}" placeholder="e.g. Lower body + throwing"></label><label style="flex:1;min-width:130px">Kind<select id="tbKind">${opt(BT.KINDS,d.kind)}</select></label></div>
+   <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:150px">First date<input type="date" id="tbDate" value="${esc(d.date)}"></label><label style="flex:1;min-width:150px">Repeat weekly for<select id="tbWeeks">${[1,2,3,4,6,8,12].map(n=>`<option value="${n}"${n===d.weeks?' selected':''}>${n===1?'Just once':n+' weeks (same weekday)'}</option>`).join('')}</select></label></div>
+   <label>Note to the athlete (optional)<input type="text" id="tbNote" maxlength="1000" value="${esc(d.note)}"></label>
+   <h3 class="sub">Exercises</h3>${items}<div class="row" style="margin-bottom:12px"><button type="button" class="sm" data-tbadd>+ Add exercise</button></div>
+   <h3 class="sub">Who gets it</h3>
+   <div class="chips">${chip('tbcf','all','All coaches',d.cf==='all')}${allC.map(c=>chip('tbcf',c.id,c.name+(c.id===me?' (you)':''),d.cf===c.id)).join('')}</div>
+   <div class="chips">${[['','All levels']].concat(LEVELS.map(l=>[l,l])).map(([k,l])=>chip('tblv',k,l,d.lvl===k)).join('')}</div>
+   <div class="row" style="margin-bottom:6px"><button type="button" class="sm" data-tbsel="all">Tick everyone shown</button><button type="button" class="sm" data-tbsel="none">Clear</button><span class="hint">${[...d.sel].length} picked</span></div>
+   <div class="tr-ath">${ath.length?ath.map(a=>`<label class="tr-chk"><input type="checkbox" data-sa="${esc(a.slug)}"${d.sel.has(a.slug)?' checked':''}> ${esc(a.name)}</label>`).join(''):'<p class="hint">No athletes in this filter.</p>'}</div>
+   <div class="row" style="margin-top:12px"><button type="submit" class="pri"${T.busy?' disabled':''}>Assign workout</button><button type="button" data-tbcancel>Cancel</button></div><p class="msg" id="tbm" role="status"></p></form>`;
+}
+function trainBody(me){
+  const T=TR(), allC=allCoaches(), mine=a=>coachKey(a.slug)===me;
+  if(!window.BYBTR) return '<p class="hint">Training helpers did not load. Upload training.js and reload.</p>';
+  if(!T.loaded&&!T.err&&!T.started){ T.started=true; loadTrain(); }
+  if(T.scope===null) T.scope=DS.ath.some(mine)?'mine':'all';
+  const a=dplus(wkStartOf(today()),T.off*7), b=dplus(a,6);
+  let ath=DS.ath.filter(x=>isActive(x.slug)); if(T.scope==='mine') ath=ath.filter(mine); if(T.lvl) ath=ath.filter(x=>(DS.asg[x.slug]||{}).level===T.lvl);
+  const chip=(attr,val,label,on)=>`<button type="button" data-${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const rangeTxt=new Date(dparse(a)).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' to '+new Date(dparse(b)).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  let list='';
+  if(T.err) list=`<p class="msg bad">Could not load training: ${esc(T.err)}${/relation|does not exist|schema cache/i.test(T.err)?' The training tables are not in the database yet. Run supabase/training.sql in the Supabase SQL Editor.':''}</p>`;
+  else if(!T.loaded) list='<p class="hint">Loading…</p>';
+  else{
+    const by={}; T.ws.forEach(w=>(by[w.athlete]=by[w.athlete]||[]).push(w));
+    const rows=ath.map(x=>{ const ws=by[x.slug]||[], logs=ws.map(w=>T.logs[w.id]).filter(Boolean), done=logs.filter(l=>l.status==='done'), rp=done.filter(l=>l.rpe).map(l=>l.rpe), sor=done.filter(l=>l.soreness!=null).map(l=>l.soreness), hi=sor.length?Math.max(...sor):null;
+      const late=ws.filter(w=>w.on_date<today()&&BT.statusOf(w,T.logs[w.id])!=='done').length;
+      return {x,ws,done:done.length,prog:logs.length-done.length,late,rpe:rp.length?Math.round(rp.reduce((s,v)=>s+v,0)/rp.length*10)/10:null,hi,last:done.map(l=>l.done_at||'').sort().pop()}; })
+      .sort((p,q)=>(q.ws.length>0)-(p.ws.length>0)||q.late-p.late||p.x.name.localeCompare(q.x.name));
+    const tot=rows.reduce((s,r)=>s+r.ws.length,0), dn=rows.reduce((s,r)=>s+r.done,0);
+    list=`<p class="hint" style="margin:0 0 8px">${tot?`${dn} of ${tot} assigned workouts done (${Math.round(dn/tot*100)}%).`:'No workouts assigned in this week.'}</p>`+
+     (rows.length?rows.map(r=>{ const op=T.open===r.x.slug;
+       return `<div class="tr-row"><div class="tr-h"><div><b>${esc(r.x.name)}</b><div class="hint">${r.ws.length?`${r.done}/${r.ws.length} done${r.prog?`, ${r.prog} started`:''}${r.rpe!=null?`, avg effort ${r.rpe}`:''}`:'Nothing assigned'}</div></div><div class="row" style="flex-wrap:nowrap">${r.late?`<span class="chip red">${r.late} missed</span>`:''}${r.hi!=null&&r.hi>=7?`<span class="chip red">Soreness ${r.hi}</span>`:''}<button type="button" class="sm" data-tro="${esc(r.x.slug)}" aria-expanded="${op}">${op?'Hide':'Open'}</button></div></div>
+        ${op?`<div class="tr-d">${r.ws.length?r.ws.map(w=>{ const l=T.logs[w.id], s=BT.statusOf(w,l); return `<div class="li"><div><b>${esc(w.title)}</b> <span class="badge">${s==='done'?'Done':s==='progress'?'In progress':(w.on_date<today()?'Missed':'Not started')}</span><div class="hint">${esc(fmtD(w.on_date))} · ${(w.items||[]).length} exercises${l&&l.rpe?` · effort ${l.rpe}`:''}${l&&l.soreness!=null?` · soreness ${l.soreness}`:''}</div>${l&&(l.note||l.soreness_note)?`<div class="hint">“${esc([l.soreness_note,l.note].filter(Boolean).join(' / '))}”</div>`:''}</div><button type="button" class="sm danger" data-trdel="${esc(w.id)}">Remove</button></div>`; }).join(''):'<p class="hint">Nothing this week.</p>'}<div class="row" style="margin-top:8px"><a class="btn sm" href="today.html#a=${esc(r.x.slug)}">Open their training</a></div></div>`:''}</div>`; }).join(''):'<p class="hint">No athletes in this filter.</p>');
+  }
+  return `<h2 class="hh">Training</h2><p class="hs">Assign workouts and see who is getting them done. Athletes only see their own.</p>
+   <div class="row" style="margin:0 0 10px"><button type="button" class="pri sm" data-tbnew>${T.form?'Close form':'+ New workout'}</button></div>
+   ${T.form&&T.draft?trForm(me,allC):''}
+   <div class="chips"><button type="button" data-trw="-1">‹ Last week</button><button type="button" data-trw="0" aria-pressed="${T.off===0}">This week</button><button type="button" data-trw="1">Next week ›</button><span class="hint" style="align-self:center">${esc(rangeTxt)}</span></div>
+   <div class="chips">${chip('trsc',T.scope==='mine'?'all':'mine',T.scope==='mine'?'My students only':'All students',false)}${[['','All levels']].concat(LEVELS.map(l=>[l,l])).map(([k,l])=>chip('trlv',k,l,T.lvl===k)).join('')}</div>
+   <section class="card">${list}</section>
+   <p class="hint">To change a workout, remove it and assign a new one. Results athletes already saved stay in their history.</p>`;
+}
+document.addEventListener('submit',async e=>{ if(e.target.id!=='tbf') return; e.preventDefault();
+  trSync(); const T=TR(), d=T.draft, set=(t,k)=>setMsg('#tbm',t,k);
+  const title=d.title.trim(); if(!title){ set('Give the workout a title.','bad'); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)){ set('Pick a first date.','bad'); return; }
+  const items=d.items.map(BT.cleanItem).filter(Boolean); if(!items.length){ set('Add at least one exercise with a name.','bad'); return; }
+  const sl=[...d.sel]; if(!sl.length){ set('Pick at least one athlete.','bad'); return; }
+  if(d.items.some(it=>it.video&&it.video.trim()&&!/^https?:\/\//i.test(it.video.trim()))){ set('Video links must start with https://','bad'); return; }
+  const rows=[]; for(const s of sl) for(let k=0;k<d.weeks;k++) rows.push({athlete:s,on_date:dplus(d.date,7*k),title:title.slice(0,80),kind:d.kind,items,note:d.note.trim().slice(0,1000)});
+  T.busy=true; set('Assigning…');
+  try{ for(let i=0;i<rows.length;i+=100){ const r=await sb.from('workouts').insert(rows.slice(i,i+100)); if(r.error) throw r.error; }
+    T.busy=false; T.form=false; T.draft=null; T.started=true; T.loaded=false; T.flash='Assigned "'+title+'" to '+sl.length+(sl.length===1?' athlete':' athletes')+(d.weeks>1?' for '+d.weeks+' weeks':'')+'.'; drawDash(); loadTrain();
+  }catch(x){ T.busy=false; set('Could not assign: '+String(x.message||x),'bad'); }
+});
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('#vDash button'); if(!b||DS.tab!=='train') return; const T=TR(); let hit=true;
+  const d=T.draft; if(d) trSync();
+  if(b.dataset.tbnew!==undefined){ T.form=!T.form; if(T.form&&!T.draft) T.draft=newDraft(); drawDash(); }
+  else if(b.dataset.tbcancel!==undefined){ T.form=false; drawDash(); }
+  else if(b.dataset.tbadd!==undefined){ if(d.items.length<60) d.items.push(BT.item(d.items.length?d.items[d.items.length-1].cat:'lift')); drawDash(); }
+  else if(b.dataset.tbrm!==undefined){ d.items.splice(+b.dataset.tbrm,1); if(!d.items.length) d.items.push(BT.item('lift')); drawDash(); }
+  else if(b.dataset.tbup!==undefined){ const i=+b.dataset.tbup; if(i>0){ const t=d.items[i]; d.items[i]=d.items[i-1]; d.items[i-1]=t; } drawDash(); }
+  else if(b.dataset.tbcf!==undefined){ d.cf=b.dataset.tbcf; drawDash(); }
+  else if(b.dataset.tblv!==undefined){ d.lvl=b.dataset.tblv; drawDash(); }
+  else if(b.dataset.tbsel!==undefined){ const me=ST.user.id, mine=a=>coachKey(a.slug);
+    let ath=DS.ath.filter(a=>isActive(a.slug)); if(d.cf!=='all') ath=ath.filter(a=>mine(a)===d.cf); if(d.lvl) ath=ath.filter(a=>(DS.asg[a.slug]||{}).level===d.lvl);
+    ath.forEach(a=>{ if(b.dataset.tbsel==='all') d.sel.add(a.slug); else d.sel.delete(a.slug); }); drawDash(); }
+  else if(b.dataset.trw!==undefined){ T.off=b.dataset.trw==='0'?0:T.off+(+b.dataset.trw); T.loaded=false; T.open=null; T.started=true; drawDash(); loadTrain(); }
+  else if(b.dataset.trsc!==undefined){ T.scope=b.dataset.trsc; drawDash(); }
+  else if(b.dataset.trlv!==undefined){ T.lvl=b.dataset.trlv; drawDash(); }
+  else if(b.dataset.tro!==undefined){ T.open=T.open===b.dataset.tro?null:b.dataset.tro; drawDash(); }
+  else if(b.dataset.trdel!==undefined){ armDo(b,async()=>{ const r=await sb.from('workouts').delete().eq('id',b.dataset.trdel); if(r.error){ setMsg('#dashm',r.error.message,'bad'); return; } T.ws=T.ws.filter(w=>w.id!==b.dataset.trdel); delete T.logs[b.dataset.trdel]; drawDash(); }); }
+  else hit=false;
+});
 function drawDash(){
   const box=$('#vDash'), me=ST.user.id, allC=allCoaches(), mine=a=>coachKey(a.slug);
   if(DS.cf!==null&&DS.cf!=='all'&&DS.cf!=='un'&&!allC.some(c=>c.id===DS.cf)) DS.cf='all';
   if(DS.cf===null){ DS.cf=DS.ath.some(a=>mine(a)===me)?me:'all'; }
   const byRank=(x,y)=>pstat(x.slug).rank-pstat(y.slug).rank||String((DS.asg[x.slug]||{}).redoDate||'9').localeCompare(String((DS.asg[y.slug]||{}).redoDate||'9'))||x.name.localeCompare(y.name);
   const isAssigned=a=>allC.some(c=>c.id===mine(a)), un=DS.ath.filter(a=>!isAssigned(a));
-  const tabs=[['home','Overview'],['stu','Students'],['lb','Leaderboards'],['coaches','Coaches'],['team','Team']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-selected="${DS.tab===k}">${l}${k==='stu'&&un.length?` <span class="badge">${un.length}</span>`:''}</button>`).join('');
+  const tabs=[['home','Overview'],['stu','Students'],['lb','Leaderboards'],['train','Training'],['coaches','Coaches'],['team','Team']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-selected="${DS.tab===k}">${l}${k==='stu'&&un.length?` <span class="badge">${un.length}</span>`:''}</button>`).join('');
   let body='';
   if(DS.tab==='home'){ body=homeBody(me,allC); }
   else if(DS.tab==='lb'){ body=lbBody(me); }
+  else if(DS.tab==='train'){ body=trainBody(me); }
   else if(DS.tab==='stu'){
     const q=nz(DS.q);
     const base=DS.ath.filter(a=>(DS.cf==='all'||(DS.cf==='un'?!isAssigned(a):mine(a)===DS.cf))&&(!q||nz(a.name).includes(q))&&(!DS.lf||(DS.asg[a.slug]||{}).level===DS.lf));
