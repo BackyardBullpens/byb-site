@@ -15,10 +15,26 @@
     if (r.error || !r.data) { location.replace('index.html'); return never(); }
     ME = { uid: s.user.id, role: r.data.role, slug: r.data.slug, email: s.user.email };
     window.BYB_ME = ME;
+    if (ME.role === 'coach') { touchCoach({}); setInterval(function(){ if (!document.hidden) touchCoach({}); }, 5 * 60000); }
     sb.auth.onAuthStateChange(function(ev){ if (ev === 'SIGNED_OUT') location.replace('index.html'); });
     return ME;
   })();
 
+  /* lets the coach dashboard show who is here and who is updating numbers */
+  var lastStamp = 0, COACH_DOC = null;
+  async function touchCoach(patch){
+    try {
+      if (!ME || ME.role !== 'coach') return;
+      var path = 'coaches/' + ME.uid;
+      if (!COACH_DOC) { var r = await sb.from('docs').select('data').eq('path', path).maybeSingle(); COACH_DOC = (r.data && r.data.data) || {}; }
+      COACH_DOC = Object.assign(COACH_DOC, { email: ME.email, lastSeen: new Date().toISOString() }, patch || {});
+      await sb.from('docs').upsert({ path: path, data: COACH_DOC }, { onConflict: 'path' });
+    } catch (e) {}
+  }
+  function stampEdit(path){
+    if (!ME || ME.role !== 'coach' || !/^athletes\//.test(path) || Date.now() - lastStamp < 60000) return;
+    lastStamp = Date.now(); touchCoach({ lastEdit: new Date().toISOString() });
+  }
   var norm = function(p){ return String(p).replace(/^\/+|\/+$/g, ''); };
   var clean = function(d){ return JSON.parse(JSON.stringify(d == null ? {} : d, function(k, v){ return v === undefined ? null : v; })); };
   var rid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
@@ -77,6 +93,7 @@
         await ready;
         var r = await sb.from('docs').upsert({ path: path, data: clean(d) }, { onConflict: 'path' });
         if (r.error) throw r.error;
+        stampEdit(path);
       },
       update: async function(d){
         var cur = (await self.get()).data() || {};
@@ -87,6 +104,7 @@
         await ready;
         var r = await sb.from('docs').delete().eq('path', path);
         if (r.error) throw r.error;
+        stampEdit(path);
       },
       collection: function(sub){ return colRef(path + '/' + sub); }
     };
