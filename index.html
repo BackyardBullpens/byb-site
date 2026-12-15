@@ -387,13 +387,13 @@ function trForm(me,allC){
   let ath=DS.ath.filter(a=>isActive(a.slug)); if(d.cf!=='all') ath=ath.filter(a=>mine(a)===d.cf); if(d.lvl) ath=ath.filter(a=>(DS.asg[a.slug]||{}).level===d.lvl);
   const chip=(attr,val,label,on)=>`<button type="button" data-${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
   const opt=(list,cur)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(l)}</option>`).join('');
-  const items=d.items.map((it,i)=>`<div class="tr-it"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:3;min-width:0">Exercise<input type="text" maxlength="80" data-ti="${i}" data-k="name" value="${esc(it.name)}" placeholder="e.g. Trap bar deadlift"></label><label style="flex:2;min-width:0">Type<select data-ti="${i}" data-k="cat">${opt(BT.CATS,it.cat)}</select></label></div>
+  const items=d.items.map((it,i)=>`<div class="tr-it"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:3;min-width:0">Exercise<input type="text" maxlength="80" list="exlib" autocomplete="off" data-ti="${i}" data-k="name" value="${esc(it.name)}" placeholder="e.g. Trap bar deadlift"></label><label style="flex:2;min-width:0">Type<select data-ti="${i}" data-k="cat">${opt(BT.CATS,it.cat)}</select></label></div>
     <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:70px">Sets<input type="text" inputmode="numeric" data-ti="${i}" data-k="sets" value="${esc(it.sets)}"></label><label style="flex:1;min-width:80px">Reps<input type="text" maxlength="30" data-ti="${i}" data-k="reps" value="${esc(it.reps)}" placeholder="5"></label><label style="flex:2;min-width:110px">Load<input type="text" maxlength="40" data-ti="${i}" data-k="load" value="${esc(it.load)}" placeholder="RPE 8, 5 oz, BW"></label><label style="flex:1;min-width:80px">Rest<input type="text" maxlength="30" data-ti="${i}" data-k="rest" value="${esc(it.rest)}" placeholder="2 min"></label></div>
     <label>Target (optional)<input type="text" maxlength="60" data-ti="${i}" data-k="target" value="${esc(it.target)}" placeholder="e.g. 85+ mph"></label>
     <label>Coaching notes (optional)<input type="text" maxlength="400" data-ti="${i}" data-k="notes" value="${esc(it.notes)}"></label>
     <label>Video link (optional, https only)<input type="text" maxlength="300" data-ti="${i}" data-k="video" value="${esc(it.video)}" placeholder="https://youtu.be/..."></label>
     <div class="row"><button type="button" class="sm" data-tbup="${i}"${i?'':' disabled'}>Move up</button><button type="button" class="sm danger" data-tbrm="${i}">Remove</button></div></div>`).join('');
-  return `<form class="card" id="tbf"><h3>New workout</h3>
+  return `<form class="card" id="tbf"><h3>New workout</h3><datalist id="exlib">${(DS.lib.rows||[]).filter(x=>x.active).map(x=>`<option value="${esc(x.name.slice(0,80))}"></option>`).join('')}</datalist>
    <div class="row" style="align-items:flex-end"><label style="flex:3;min-width:180px">Title<input type="text" id="tbTitle" maxlength="80" value="${esc(d.title)}" placeholder="e.g. Lower body + throwing"></label><label style="flex:1;min-width:130px">Kind<select id="tbKind">${opt(BT.KINDS,d.kind)}</select></label></div>
    <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:150px">First date<input type="date" id="tbDate" value="${esc(d.date)}"></label><label style="flex:1;min-width:150px">Repeat weekly for<select id="tbWeeks">${[1,2,3,4,6,8,12].map(n=>`<option value="${n}"${n===d.weeks?' selected':''}>${n===1?'Just once':n+' weeks (same weekday)'}</option>`).join('')}</select></label></div>
    <label>Note to the athlete (optional)<input type="text" id="tbNote" maxlength="1000" value="${esc(d.note)}"></label>
@@ -453,7 +453,7 @@ document.addEventListener('submit',async e=>{ if(e.target.id!=='tbf') return; e.
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('#vDash button'); if(!b||DS.tab!=='train') return; const T=TR(); let hit=true;
   const d=T.draft; if(d) trSync();
-  if(b.dataset.tbnew!==undefined){ T.form=!T.form; if(T.form&&!T.draft) T.draft=newDraft(); drawDash(); }
+  if(b.dataset.tbnew!==undefined){ T.form=!T.form; if(T.form&&!T.draft) T.draft=newDraft(); if(T.form) loadLib(); drawDash(); }
   else if(b.dataset.tbcancel!==undefined){ T.form=false; drawDash(); }
   else if(b.dataset.tbadd!==undefined){ if(d.items.length<60) d.items.push(BT.item(d.items.length?d.items[d.items.length-1].cat:'lift')); drawDash(); }
   else if(b.dataset.tbrm!==undefined){ d.items.splice(+b.dataset.tbrm,1); if(!d.items.length) d.items.push(BT.item('lift')); drawDash(); }
@@ -470,17 +470,62 @@ document.addEventListener('click',async ev=>{
   else if(b.dataset.trdel!==undefined){ armDo(b,async()=>{ const r=await sb.from('workouts').delete().eq('id',b.dataset.trdel); if(r.error){ setMsg('#dashm',r.error.message,'bad'); return; } T.ws=T.ws.filter(w=>w.id!==b.dataset.trdel); delete T.logs[b.dataset.trdel]; drawDash(); }); }
   else hit=false;
 });
+
+/* ---------- Exercise library (from the YouTube export) ---------- */
+DS.lib={rows:null,err:'',busy:false,q:'',cat:'',hidden:false};
+const LIBCATS=[['lift','Lifts'],['throw','Throwing'],['plyo','Plyo / jumps'],['conditioning','Speed / conditioning'],['armcare','Arm care'],['mobility','Mobility / stretch'],['clip','Athlete clips'],['other','Other']];
+const LIB2ITEM={lift:'lift',throw:'throw',plyo:'plyo',conditioning:'conditioning',armcare:'armcare',mobility:'warmup',clip:'throw',other:'lift'};
+async function loadLib(force){
+  const L=DS.lib; if(L.busy||(L.rows&&!force)) return; L.busy=true; L.err='';
+  try{ L.rows=await pageAll(()=>sb.from('exercises').select('*').order('name')); }
+  catch(e){ L.err=String(e.message||e); L.rows=[]; }
+  L.busy=false; if(DS.tab==='lib'||(DS.tr&&DS.tr.form)) drawDash();
+}
+function libBody(){
+  const L=DS.lib; if(!L.rows&&!L.busy) loadLib();
+  if(L.err) return `<h2 class="hh">Library</h2><p class="msg bad">Could not load the library: ${esc(L.err)}${/relation|does not exist|schema cache/i.test(L.err)?' Run supabase/exercises.sql, then supabase/exercises_seed.sql, in the Supabase SQL Editor.':''}</p>`;
+  if(!L.rows) return '<h2 class="hh">Library</h2><p class="hint">Loading…</p>';
+  const q=nz(L.q), by={}; L.rows.forEach(x=>by[x.category]=(by[x.category]||0)+1);
+  const f=L.rows.filter(x=>(L.hidden||x.active)&&(!L.cat||x.category===L.cat)&&(!q||nz(x.name).includes(q)));
+  const chip=(k,l,on,n)=>`<button type="button" data-lbcat="${esc(k)}" aria-pressed="${on}">${esc(l)}${n!=null?` <span style="opacity:.6">${n}</span>`:''}</button>`;
+  const shown=f.slice(0,60);
+  return `<h2 class="hh">Exercise library</h2><p class="hs">${L.rows.filter(x=>x.active).length} videos ready to use in workouts. Hidden ones do not show up when you build a workout.</p>
+   <div class="row" style="margin-bottom:8px"><input type="search" id="lq" value="${esc(L.q)}" placeholder="Search exercises" style="flex:1;min-width:180px" aria-label="Search exercises"></div>
+   <div class="chips">${chip('','All',!L.cat,null)}${LIBCATS.map(([k,l])=>chip(k,l,L.cat===k,by[k]||0)).join('')}</div>
+   <div class="chips"><button type="button" data-lbhid aria-pressed="${L.hidden}">${L.hidden?'Showing hidden too':'Show hidden'} <span style="opacity:.6">${L.rows.filter(x=>!x.active).length}</span></button></div>
+   <section class="card">${shown.length?shown.map(x=>`<div class="li"><div style="min-width:0"><b>${esc(x.name)}</b>${x.active?'':' <span class="badge">Hidden</span>'}${x.privacy==='private'?' <span class="chip red">Private on YouTube</span>':''}<div class="hint"><a href="https://youtu.be/${esc(x.youtube_id||'')}" target="_blank" rel="noopener">Watch</a>${x.duration_s?' · '+x.duration_s+'s':''}</div></div>
+     <div class="row" style="flex-wrap:nowrap"><select data-lbsel="${esc(x.id)}" aria-label="Category for ${esc(x.name)}">${LIBCATS.map(([k,l])=>`<option value="${k}"${k===x.category?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="sm" data-lbtog="${esc(x.id)}">${x.active?'Hide':'Show'}</button></div></div>`).join(''):'<p class="hint">Nothing matches.</p>'}
+   ${f.length>shown.length?`<p class="hint">Showing the first ${shown.length} of ${f.length}. Search or pick a category to narrow it down.</p>`:''}</section>
+   <p class="hint">Fix a category here once and it stays fixed. Private videos will not play for athletes until you set them to Unlisted in YouTube Studio.</p>`;
+}
+document.addEventListener('input',e=>{ if(e.target.id==='lq'){ DS.lib.q=e.target.value; const p=e.target.selectionStart; drawDash(); const q=$('#lq'); q.focus(); q.setSelectionRange(p,p); } });
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.lbsel){ const x=DS.lib.rows.find(r=>r.id===t.dataset.lbsel); if(!x) return; const r=await sb.from('exercises').update({category:t.value}).eq('id',x.id); if(r.error){ setMsg('#dashm',r.error.message,'bad'); t.value=x.category; } else x.category=t.value; return; }
+  if(t.dataset&&t.dataset.k==='name'&&t.closest('#tbf')&&DS.tr.draft&&DS.lib.rows){
+    const nm=t.value.trim().toLowerCase(), x=DS.lib.rows.find(r=>r.active&&r.name.slice(0,80).toLowerCase()===nm); if(!x) return;
+    trSync(); const it=DS.tr.draft.items[+t.dataset.ti]; if(!it) return;
+    it.name=x.name.slice(0,80); it.cat=LIB2ITEM[x.category]||'lift'; if(!String(it.video||'').trim()&&x.youtube_id&&x.privacy!=='private') it.video='https://youtu.be/'+x.youtube_id; setTimeout(drawDash,0);
+  }
+});
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('#vDash button'); if(!b||DS.tab!=='lib') return; const L=DS.lib;
+  if(b.dataset.lbcat!==undefined){ L.cat=b.dataset.lbcat; drawDash(); }
+  else if(b.dataset.lbhid!==undefined){ L.hidden=!L.hidden; drawDash(); }
+  else if(b.dataset.lbtog!==undefined){ const x=L.rows.find(r=>r.id===b.dataset.lbtog); if(!x) return; const r=await sb.from('exercises').update({active:!x.active}).eq('id',x.id); if(r.error){ setMsg('#dashm',r.error.message,'bad'); return; } x.active=!x.active; drawDash(); }
+});
 function drawDash(){
   const box=$('#vDash'), me=ST.user.id, allC=allCoaches(), mine=a=>coachKey(a.slug);
   if(DS.cf!==null&&DS.cf!=='all'&&DS.cf!=='un'&&!allC.some(c=>c.id===DS.cf)) DS.cf='all';
   if(DS.cf===null){ DS.cf=DS.ath.some(a=>mine(a)===me)?me:'all'; }
   const byRank=(x,y)=>pstat(x.slug).rank-pstat(y.slug).rank||String((DS.asg[x.slug]||{}).redoDate||'9').localeCompare(String((DS.asg[y.slug]||{}).redoDate||'9'))||x.name.localeCompare(y.name);
   const isAssigned=a=>allC.some(c=>c.id===mine(a)), un=DS.ath.filter(a=>!isAssigned(a));
-  const tabs=[['home','Overview'],['stu','Students'],['lb','Leaderboards'],['train','Training'],['coaches','Coaches'],['team','Team']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-selected="${DS.tab===k}">${l}${k==='stu'&&un.length?` <span class="badge">${un.length}</span>`:''}</button>`).join('');
+  const tabs=[['home','Overview'],['stu','Students'],['lb','Leaderboards'],['train','Training'],['lib','Library'],['coaches','Coaches'],['team','Team']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-selected="${DS.tab===k}">${l}${k==='stu'&&un.length?` <span class="badge">${un.length}</span>`:''}</button>`).join('');
   let body='';
   if(DS.tab==='home'){ body=homeBody(me,allC); }
   else if(DS.tab==='lb'){ body=lbBody(me); }
   else if(DS.tab==='train'){ body=trainBody(me); }
+  else if(DS.tab==='lib'){ body=libBody(); }
   else if(DS.tab==='stu'){
     const q=nz(DS.q);
     const base=DS.ath.filter(a=>(DS.cf==='all'||(DS.cf==='un'?!isAssigned(a):mine(a)===DS.cf))&&(!q||nz(a.name).includes(q))&&(!DS.lf||(DS.asg[a.slug]||{}).level===DS.lf));
